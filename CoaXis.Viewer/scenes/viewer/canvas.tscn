@@ -25,6 +25,8 @@
 [ext_resource type="Script" uid="uid://wat54nvcjgdj" path="res://src/ui/button/ToggleThemeButton.cs" id="24_theme_toggle"]
 [ext_resource type="Texture2D" uid="uid://b3eqeb0foq5rk" path="res://assets/icon/ui/theme_light.svg" id="25_theme_light"]
 [ext_resource type="Texture2D" uid="uid://eloesx77fpra" path="res://assets/icon/ui/theme_dark.svg" id="26_theme_dark"]
+[ext_resource type="PackedScene" path="res://scenes/ui/sensor_input_ui.tscn" id="27_sensor"]
+[ext_resource type="Texture2D" path="res://assets/icon/ui/sensor.svg" id="28_sensor_icon"]
 
 [node name="Canvas" type="Control" unique_id=1312684224]
 layout_mode = 3
@@ -194,6 +196,15 @@ theme_type_variation = &"CoaXisToggleButton"
 text = ""
 icon = ExtResource("23_ipc_icon")
 _container = ExtResource("22_ipc")
+
+[node name="ShowSensorInputUiButton" parent="VBoxContainer/HBoxContainer/RightBar" unique_id=1258190385 instance=ExtResource("1_0wdie")]
+layout_mode = 2
+tooltip_text = "Sensor Input
+センサー受信状態とカメラ追跡を切り替えます"
+theme_type_variation = &"CoaXisToggleButton"
+text = ""
+icon = ExtResource("28_sensor_icon")
+_container = ExtResource("27_sensor")
 
 [node name="ToggleThemeButton" type="Button" parent="VBoxContainer/HBoxContainer/RightBar" unique_id=28738584]
 layout_mode = 2

@@ -15,7 +15,9 @@ public partial class Application : BaseHub
     /// <summary>IPCハブの実体。</summary>
     private IpcHub _ipc;
     /// <summary>入力ハブの実体。</summary>
-    private InputHub _input; 
+    private InputHub _input;
+    /// <summary>センサー入力ハブの実体。</summary>
+    private SensorInputHub _sensorInput;
 
     // domain
     /// <summary>コマンドハブの実体。</summary>
@@ -44,7 +46,9 @@ public partial class Application : BaseHub
     /// <summary>IPC 機能を取得する。</summary>
     public static IpcHub Ipc => Instance._ipc;
     /// <summary>入力機能を取得する。</summary>
-    public static InputHub Input => Instance._input; 
+    public static InputHub Input => Instance._input;
+    /// <summary>センサー入力機能を取得する。</summary>
+    public static SensorInputHub SensorInput => Instance._sensorInput;
 
     // domain
     /// <summary>コマンド機能を取得する。</summary>
@@ -102,6 +106,7 @@ public partial class Application : BaseHub
         _asset = AddModule<AssetHub>("Asset");
         _ipc = AddModule<IpcHub>("Ipc");
         _input = AddModule<InputHub>("Input");
+        _sensorInput = AddModule<SensorInputHub>("SensorInput");
     }
 
     /// <summary>

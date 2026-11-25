@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/panel/SensorInputUi.cs" id="1_sensor_ui"]
+
+[node name="SensorInput" type="PanelContainer"]
+custom_minimum_size = Vector2(420, 240)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("1_sensor_ui")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Sensor Input"
+
+[node name="Port" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Status" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="LastReceived" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="Listening" type="CheckButton" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "UDP Listening"
+
+[node name="Tracking" type="CheckButton" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Camera Tracking"
+
+[node name="Separator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="RotationGrid" type="GridContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+columns = 2
+
+[node name="InitialLabel" type="Label" parent="MarginContainer/VBoxContainer/RotationGrid"]
+layout_mode = 2
+text = "Initial"
+
+[node name="InitialRotation" type="Label" parent="MarginContainer/VBoxContainer/RotationGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="CurrentLabel" type="Label" parent="MarginContainer/VBoxContainer/RotationGrid"]
+layout_mode = 2
+text = "Current"
+
+[node name="CurrentRotation" type="Label" parent="MarginContainer/VBoxContainer/RotationGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+
+[node name="DeltaLabel" type="Label" parent="MarginContainer/VBoxContainer/RotationGrid"]
+layout_mode = 2
+text = "Delta"
+
+[node name="DeltaRotation" type="Label" parent="MarginContainer/VBoxContainer/RotationGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2

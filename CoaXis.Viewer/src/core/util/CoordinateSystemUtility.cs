@@ -16,6 +16,10 @@ public static class CoordinateSystemUtility
     private const float MillimetersPerMeter = 1000.0f;
     private static readonly Basis CatiaToGodotCoordinateBasis = new Basis(Vector3.Back, Vector3.Right, Vector3.Up);
     private static readonly Basis GodotToCatiaCoordinateBasis = new Basis(Vector3.Up, Vector3.Back, Vector3.Right);
+    private static readonly Basis AndroidSensorToGodotCoordinateBasis =
+        new Basis(Vector3.Right, Vector3.Forward, Vector3.Up);
+    private static readonly Basis GodotToAndroidSensorCoordinateBasis =
+        new Basis(Vector3.Right, Vector3.Back, Vector3.Down);
 
     #region Methods
 
@@ -125,6 +129,21 @@ public static class CoordinateSystemUtility
     {
         var convertedBasis = GodotToCatia(new Basis(godotQuaternion));
         return convertedBasis.GetRotationQuaternion();
+    }
+
+    /// <summary>
+    /// Android SensorManager の Quaternion を Godot 座標系の Quaternion へ変換する。
+    /// </summary>
+    /// <param name="androidQuaternion">Android 世界座標系の Quaternion</param>
+    /// <returns>Godot 世界座標系へ変換した Quaternion</returns>
+    public static Quaternion AndroidSensorToGodot(Quaternion androidQuaternion)
+    {
+        Basis androidBasis = new Basis(androidQuaternion);
+        Basis godotBasis =
+            (AndroidSensorToGodotCoordinateBasis *
+            androidBasis *
+            GodotToAndroidSensorCoordinateBasis).Orthonormalized();
+        return godotBasis.GetRotationQuaternion();
     }
 
     /// <summary>
