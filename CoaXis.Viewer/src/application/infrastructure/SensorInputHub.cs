@@ -68,6 +68,9 @@ public partial class SensorInputHub : BaseHub
     /// <summary>カメラ回転要求を発行するかどうかを取得する。</summary>
     public bool IsTrackingEnabled { get; private set; }
 
+    /// <summary>カメラ回転要求の全軸を反転するかどうかを取得する。</summary>
+    public bool IsAllAxesInverted { get; private set; }
+
     /// <summary>正常なセンサーパケットを1件以上受信したかどうかを取得する。</summary>
     public bool HasReceivedData { get; private set; }
 
@@ -93,20 +96,15 @@ public partial class SensorInputHub : BaseHub
     /// <summary>カメラ追跡状態の変更を通知する。</summary>
     [Signal] public delegate void TrackingEnabledNotifiedEventHandler();
 
+    /// <summary>カメラ回転の全軸反転状態の変更を通知する。</summary>
+    [Signal] public delegate void AxisInversionNotifiedEventHandler();
+
     /// <summary>正常なセンサー姿勢の更新を通知する。</summary>
     [Signal] public delegate void RotationNotifiedEventHandler();
 
     #endregion
 
     #region Lifecycle
-
-    /// <summary>
-    /// UDP受信を開始する。
-    /// </summary>
-    public override void _Ready()
-    {
-        SetListening(true);
-    }
 
     /// <summary>
     /// 受信タスクから渡された姿勢をメインスレッドで処理する。
@@ -220,6 +218,22 @@ public partial class SensorInputHub : BaseHub
         EmitSignal(SignalName.TrackingEnabledNotified);
     }
 
+    /// <summary>
+    /// カメラ回転要求の全軸反転を設定する。
+    /// </summary>
+    /// <param name="isInverted">全軸を反転する場合は true</param>
+    public void SetAllAxesInverted(bool isInverted)
+    {
+        if (IsAllAxesInverted == isInverted)
+        {
+            return;
+        }
+
+        IsAllAxesInverted = isInverted;
+        _lastAppliedCameraRotation = ToCameraRotation(_smoothedDeltaRotation);
+        EmitSignal(SignalName.AxisInversionNotified);
+    }
+
     #endregion
 
     #region Helpers
@@ -256,12 +270,13 @@ public partial class SensorInputHub : BaseHub
     /// </summary>
     /// <param name="sensorRotation">Godot座標系へ変換済みのセンサー差分</param>
     /// <returns>Camera操作へ適用する回転</returns>
-    private static Quaternion ToCameraRotation(Quaternion sensorRotation)
+    private Quaternion ToCameraRotation(Quaternion sensorRotation)
     {
+        float inversion = IsAllAxesInverted ? -1.0f : 1.0f;
         return new Quaternion(
-            sensorRotation.X,
-            -sensorRotation.Y,
-            sensorRotation.Z,
+            sensorRotation.X * inversion,
+            -sensorRotation.Y * inversion,
+            sensorRotation.Z * inversion,
             sensorRotation.W);
     }
 

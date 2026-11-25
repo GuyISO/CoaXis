@@ -40,6 +40,11 @@ text = "UDP Listening"
 layout_mode = 2
 text = "Camera Tracking"
 
+[node name="InvertAllAxes" type="CheckButton" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+tooltip_text = "カメラ回転要求のX/Y/Zすべてを反転します"
+text = "Invert All Axes"
+
 [node name="Separator" type="HSeparator" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 

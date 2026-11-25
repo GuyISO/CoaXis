@@ -12,6 +12,7 @@ public partial class SensorInputUi : PanelContainer
     private Label _lastReceived = null!;
     private CheckButton _listening = null!;
     private CheckButton _tracking = null!;
+    private CheckButton _invertAllAxes = null!;
     private Label _initialRotation = null!;
     private Label _currentRotation = null!;
     private Label _deltaRotation = null!;
@@ -51,6 +52,8 @@ public partial class SensorInputUi : PanelContainer
         _lastReceived = GetNode<Label>("MarginContainer/VBoxContainer/LastReceived");
         _listening = GetNode<CheckButton>("MarginContainer/VBoxContainer/Listening");
         _tracking = GetNode<CheckButton>("MarginContainer/VBoxContainer/Tracking");
+        _invertAllAxes = GetNode<CheckButton>(
+            "MarginContainer/VBoxContainer/InvertAllAxes");
         _initialRotation = GetNode<Label>(
             "MarginContainer/VBoxContainer/RotationGrid/InitialRotation");
         _currentRotation = GetNode<Label>(
@@ -66,6 +69,7 @@ public partial class SensorInputUi : PanelContainer
     {
         _listening.Toggled += OnListeningToggled;
         _tracking.Toggled += OnTrackingToggled;
+        _invertAllAxes.Toggled += OnInvertAllAxesToggled;
     }
 
     /// <summary>
@@ -75,6 +79,7 @@ public partial class SensorInputUi : PanelContainer
     {
         _listening.Toggled -= OnListeningToggled;
         _tracking.Toggled -= OnTrackingToggled;
+        _invertAllAxes.Toggled -= OnInvertAllAxesToggled;
     }
 
     /// <summary>
@@ -84,6 +89,7 @@ public partial class SensorInputUi : PanelContainer
     {
         Application.SensorInput.ListeningNotified += OnListeningNotified;
         Application.SensorInput.TrackingEnabledNotified += OnTrackingEnabledNotified;
+        Application.SensorInput.AxisInversionNotified += OnAxisInversionNotified;
         Application.SensorInput.RotationNotified += OnRotationNotified;
     }
 
@@ -94,6 +100,7 @@ public partial class SensorInputUi : PanelContainer
     {
         Application.SensorInput.ListeningNotified -= OnListeningNotified;
         Application.SensorInput.TrackingEnabledNotified -= OnTrackingEnabledNotified;
+        Application.SensorInput.AxisInversionNotified -= OnAxisInversionNotified;
         Application.SensorInput.RotationNotified -= OnRotationNotified;
     }
 
@@ -119,6 +126,16 @@ public partial class SensorInputUi : PanelContainer
     }
 
     /// <summary>
+    /// 全軸反転切替ボタンの操作をHubへ要求する。
+    /// </summary>
+    /// <param name="isInverted">全軸を反転する場合は true</param>
+    private void OnInvertAllAxesToggled(bool isInverted)
+    {
+        Application.SensorInput.SetAllAxesInverted(isInverted);
+        RefreshState();
+    }
+
+    /// <summary>
     /// UDP受信状態の変更通知を処理する。
     /// </summary>
     private void OnListeningNotified()
@@ -133,6 +150,14 @@ public partial class SensorInputUi : PanelContainer
     {
         RefreshState();
         RefreshRotation();
+    }
+
+    /// <summary>
+    /// 全軸反転状態の変更通知を処理する。
+    /// </summary>
+    private void OnAxisInversionNotified()
+    {
+        RefreshState();
     }
 
     /// <summary>
@@ -163,6 +188,7 @@ public partial class SensorInputUi : PanelContainer
             : "Last Received: Never";
         _listening.SetPressedNoSignal(sensorInput.IsListening);
         _tracking.SetPressedNoSignal(sensorInput.IsTrackingEnabled);
+        _invertAllAxes.SetPressedNoSignal(sensorInput.IsAllAxesInverted);
     }
 
     /// <summary>
