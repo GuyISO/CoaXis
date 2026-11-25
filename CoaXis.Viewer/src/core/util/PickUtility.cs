@@ -111,6 +111,7 @@ public static class PickUtility
 
         var pickResults = new List<PickResult>();
         var selectedEntityIds = new HashSet<Guid>();
+        var resolvedModelRids = new HashSet<Rid>();
         const int batchSize = 1048576;
 
 #if DEBUG
@@ -118,6 +119,8 @@ public static class PickUtility
         long queryTicks = 0;
         int queryCount = 0;
         long hitCount = 0;
+        long duplicateModelRidHits = 0;
+        var uniqueRids = new HashSet<Rid>();
 #endif
 
         // Godot の IntersectShape はヒット位置や法線などの詳細情報を返さないため、ノード参照のみを PickResult に格納する
@@ -155,19 +158,44 @@ public static class PickUtility
             }
 
             bool hasInvalidRid = false;
+            bool needsAnotherBatch = results.Count == batchSize;
+            var excludedRids = needsAnotherBatch ? new HashSet<Rid>(exclude) : null;
             foreach (var result in results)
             {
-                var collider = result.ContainsKey("collider") ? (Node3D)result["collider"] : null;
                 var rid = result.ContainsKey("rid") ? (Rid)result["rid"] : default;
 
+#if DEBUG
+                if (rid.IsValid)
+                {
+                    uniqueRids.Add(rid);
+                }
+#endif
+                if (rid.IsValid && resolvedModelRids.Contains(rid))
+                {
+#if DEBUG
+                    duplicateModelRidHits++;
+#endif
+                    continue;
+                }
+
+                var collider = result.ContainsKey("collider") ? (Node3D)result["collider"] : null;
                 if (!rid.IsValid && collider is CollisionObject3D collisionObject)
                 {
                     rid = collisionObject.GetRid();
+#if DEBUG
+                    if (rid.IsValid)
+                    {
+                        uniqueRids.Add(rid);
+                    }
+#endif
                 }
 
                 if (rid.IsValid)
                 {
-                    exclude.Add(rid);
+                    if (needsAnotherBatch && excludedRids.Add(rid))
+                    {
+                        exclude.Add(rid);
+                    }
                 }
                 else
                 {
@@ -176,9 +204,17 @@ public static class PickUtility
                 }
 
                 Guid entityId = collider != null ? GetParentEntityId(collider) : Guid.Empty;
-                if (entityId != Guid.Empty && !selectedEntityIds.Add(entityId))
+                if (entityId != Guid.Empty)
                 {
-                    continue;
+                    if (rid.IsValid)
+                    {
+                        resolvedModelRids.Add(rid);
+                    }
+
+                    if (!selectedEntityIds.Add(entityId))
+                    {
+                        continue;
+                    }
                 }
 
                 pickResults.Add(
@@ -203,7 +239,7 @@ public static class PickUtility
 #if DEBUG
         double queryMilliseconds = queryTicks * 1000.0 / Stopwatch.Frequency;
         double totalMilliseconds = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
-        Application.Log.Info($"Rect pick shape: queries={queryCount}, hits={hitCount}, results={pickResults.Count}, query_ms={queryMilliseconds:F2}, processing_ms={totalMilliseconds - queryMilliseconds:F2}.");
+        Application.Log.Info($"Rect pick shape: queries={queryCount}, hits={hitCount}, unique_rids={uniqueRids.Count}, duplicate_model_rid_hits={duplicateModelRidHits}, results={pickResults.Count}, query_ms={queryMilliseconds:F2}, processing_ms={totalMilliseconds - queryMilliseconds:F2}.");
 #endif
         return pickResults.ToArray();
     }
