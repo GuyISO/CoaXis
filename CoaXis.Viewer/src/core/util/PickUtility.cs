@@ -11,6 +11,13 @@ using System.Diagnostics;
 /// </summary>
 public static class PickUtility
 {
+    #region Fields
+
+    /// <summary>形状クエリ1回あたりの最大ヒット件数</summary>
+    private const int ShapeQueryBatchSize = 1;
+
+    #endregion
+
     #region Methods
 
     /// <summary>
@@ -112,7 +119,6 @@ public static class PickUtility
         var pickResults = new List<PickResult>();
         var selectedEntityIds = new HashSet<Guid>();
         var resolvedModelRids = new HashSet<Rid>();
-        const int batchSize = 1048576;
 
 #if DEBUG
         long startTimestamp = Stopwatch.GetTimestamp();
@@ -146,7 +152,7 @@ public static class PickUtility
 #if DEBUG
             long queryStart = Stopwatch.GetTimestamp();
 #endif
-            var results = space.IntersectShape(query, batchSize);
+            var results = space.IntersectShape(query, ShapeQueryBatchSize);
 #if DEBUG
             queryTicks += Stopwatch.GetTimestamp() - queryStart;
             queryCount++;
@@ -158,7 +164,7 @@ public static class PickUtility
             }
 
             bool hasInvalidRid = false;
-            bool needsAnotherBatch = results.Count == batchSize;
+            bool needsAnotherBatch = results.Count == ShapeQueryBatchSize;
             var excludedRids = needsAnotherBatch ? new HashSet<Rid>(exclude) : null;
             foreach (var result in results)
             {
@@ -215,6 +221,11 @@ public static class PickUtility
                     {
                         continue;
                     }
+
+                    if (needsAnotherBatch)
+                    {
+                        AddModelColliderRidsToExclude(GetParentModel(collider), exclude, excludedRids);
+                    }
                 }
 
                 pickResults.Add(
@@ -230,7 +241,7 @@ public static class PickUtility
                 );
             }
 
-            if (hasInvalidRid || results.Count < batchSize)
+            if (hasInvalidRid || results.Count < ShapeQueryBatchSize)
             {
                 break;
             }
@@ -342,19 +353,72 @@ public static class PickUtility
     /// <returns>見つかった場合はそのモデルの EntityId、見つからない場合は Guid.Empty</returns>
     public static Guid GetParentEntityId(Node node)
     {
-        Node current = node;
+        return GetParentModel(node)?.EntityId ?? Guid.Empty;
+    }
 
-        while (current != null)
+    /// <summary>
+    /// 指定ノードを含む階層から最も近い ModelNode を取得する
+    /// </summary>
+    /// <param name="node">検索を開始するノード</param>
+    /// <returns>最も近い ModelNode、見つからない場合は null</returns>
+    private static ModelNode GetParentModel(Node node)
+    {
+        for (Node current = node; current != null; current = current.GetParent())
         {
             if (current is ModelNode modelNode)
             {
-                return modelNode.EntityId;
+                return modelNode;
             }
-
-            current = current.GetParent();
         }
 
-        return Guid.Empty;
+        return null;
+    }
+
+    /// <summary>
+    /// モデル配下のコライダーRIDを次回の形状クエリから除外する
+    /// </summary>
+    /// <param name="modelNode">対象モデル</param>
+    /// <param name="exclude">除外RIDのリスト</param>
+    /// <param name="excludedRids">既に除外済みのRID集合</param>
+    private static void AddModelColliderRidsToExclude(ModelNode modelNode, List<Rid> exclude, HashSet<Rid> excludedRids)
+    {
+        if (modelNode == null)
+        {
+            return;
+        }
+
+        foreach (Node child in modelNode.GetChildren())
+        {
+            AddColliderRidsToExcludeRecursive(child, exclude, excludedRids);
+        }
+    }
+
+    /// <summary>
+    /// 子モデルに入らずにコライダーRIDを除外リストへ追加する
+    /// </summary>
+    /// <param name="node">検索対象ノード</param>
+    /// <param name="exclude">除外RIDのリスト</param>
+    /// <param name="excludedRids">既に除外済みのRID集合</param>
+    private static void AddColliderRidsToExcludeRecursive(Node node, List<Rid> exclude, HashSet<Rid> excludedRids)
+    {
+        if (node is ModelNode)
+        {
+            return;
+        }
+
+        if (node is CollisionObject3D collisionObject)
+        {
+            Rid rid = collisionObject.GetRid();
+            if (rid.IsValid && excludedRids.Add(rid))
+            {
+                exclude.Add(rid);
+            }
+        }
+
+        foreach (Node child in node.GetChildren())
+        {
+            AddColliderRidsToExcludeRecursive(child, exclude, excludedRids);
+        }
     }
 
     #endregion
