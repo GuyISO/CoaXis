@@ -2,21 +2,12 @@
 
 どこかにアプリケーションのバージョンを表示する
 
-Androidから加速度センサーでViewportの向きを制御する
-UDP通信で外部からViewportの向きを制御する
-
 向きを持ったPointに対応するsceneを作る
 
 Overlayに表示する、特定の座標を指すリサイズ可能なUIコンポーネントを作成する、あらゆるContainerを保有できるようにする
 ModelProertyTreeは、Containerの中に配置する形で使用する
 
 Particleなどのアセット、アイコン整理
-
-範囲選択がマジで遅い、もっとなんとかしないと
-20261125 KeelBeamAssy全体で
-Rect pick shape: queries=2, hits=1194157, results=1478, query_ms=5135.37, processing_ms=7185.46
-selected=1478, delesected=0
-total: results=1478, pick_ms=12321.51, notify_ms=51.03
 
 ## 3D表示関係
 コマンド化、IPC化進める
