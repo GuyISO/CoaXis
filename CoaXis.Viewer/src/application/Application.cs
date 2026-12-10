@@ -1,3 +1,5 @@
+using Godot;
+
 /// <summary>
 /// アプリケーション全体のモジュール構成を管理するハブ。
 /// </summary>
@@ -71,6 +73,10 @@ public partial class Application : BaseHub
     public override void _EnterTree()
     {
         Instance = this;
+
+        string applicationName = ProjectSettings.GetSetting("application/config/name").AsString();
+        string applicationVersion = ProjectSettings.GetSetting("application/config/version").AsString();
+        GetTree().Root.Title = $"{applicationName} v{applicationVersion}";
 
         EnsureInfrastructureModules();
         EnsureDomainModules();

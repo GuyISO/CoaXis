@@ -26,7 +26,7 @@
 [ext_resource type="Texture2D" uid="uid://b3eqeb0foq5rk" path="res://assets/icon/ui/theme_light.svg" id="25_theme_light"]
 [ext_resource type="Texture2D" uid="uid://eloesx77fpra" path="res://assets/icon/ui/theme_dark.svg" id="26_theme_dark"]
 [ext_resource type="PackedScene" path="res://scenes/ui/sensor_input_ui.tscn" id="27_sensor"]
-[ext_resource type="Texture2D" path="res://assets/icon/ui/sensor.svg" id="28_sensor_icon"]
+[ext_resource type="Texture2D" uid="uid://b1vk3kha4brj1" path="res://assets/icon/ui/sensor.svg" id="28_sensor_icon"]
 
 [node name="Canvas" type="Control" unique_id=1312684224]
 layout_mode = 3
