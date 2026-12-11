@@ -51,9 +51,7 @@ public partial class ModelSetHub : BaseHub
 
         EnsureRootEntityIsNotIncluded(modelSet.Entities);
 
-        Application.Model.Property.Selection.Clear();
-        Application.Model.Property.Registry.Clear();
-        Application.Model.Entity.Load.Clear();
+        ClearCurrentModelSet();
         Application.Model.Entity.Load.AddOrReplacePrepared(modelSet.Entities);
         Application.Model.Property.Load.AddOrReplacePrepared(modelSet.Properties);
         return modelSet.Entities.Count;
@@ -68,9 +66,7 @@ public partial class ModelSetHub : BaseHub
         int removedEntityCount = Application.Model.Entity.Registry.Items.Keys
             .Count(entityId => entityId != ViewerConstants.RootModelEntityId);
 
-        Application.Model.Property.Selection.Clear();
-        Application.Model.Property.Registry.Clear();
-        Application.Model.Entity.Load.Clear();
+        ClearCurrentModelSet();
         return removedEntityCount;
     }
 
@@ -130,18 +126,7 @@ public partial class ModelSetHub : BaseHub
         IReadOnlyCollection<Guid> entityIds,
         IReadOnlyCollection<Guid> propertyIds)
     {
-        HashSet<Guid> entityRoots = ValidateOptionalIds(
-            entityIds,
-            Application.Model.Entity.Registry.Items.Keys,
-            nameof(entityIds));
-        HashSet<Guid> propertyRoots = ValidateOptionalIds(
-            propertyIds,
-            Application.Model.Property.Registry.Items.Keys,
-            nameof(propertyIds));
-        if (entityRoots.Count == 0 && propertyRoots.Count == 0)
-        {
-            throw new ArgumentException("At least one entity id or property id is required.", nameof(entityIds));
-        }
+        (HashSet<Guid> entityRoots, HashSet<Guid> propertyRoots) = ValidateRequestedIds(entityIds, propertyIds);
 
         if (entityRoots.Contains(ViewerConstants.RootModelEntityId))
         {
@@ -221,18 +206,7 @@ public partial class ModelSetHub : BaseHub
         IReadOnlyCollection<Guid> entityIds,
         IReadOnlyCollection<Guid> propertyIds)
     {
-        HashSet<Guid> entityIdSet = ValidateOptionalIds(
-            entityIds,
-            Application.Model.Entity.Registry.Items.Keys,
-            nameof(entityIds));
-        HashSet<Guid> propertyIdSet = ValidateOptionalIds(
-            propertyIds,
-            Application.Model.Property.Registry.Items.Keys,
-            nameof(propertyIds));
-        if (entityIdSet.Count == 0 && propertyIdSet.Count == 0)
-        {
-            throw new ArgumentException("At least one entity id or property id is required.", nameof(entityIds));
-        }
+        ValidateRequestedIds(entityIds, propertyIds);
 
         return new ModelSetPayload
         {
@@ -293,6 +267,16 @@ public partial class ModelSetHub : BaseHub
     #region Helpers
 
     /// <summary>
+    /// Propertyの選択とRegistryを解除してからEntityを破棄する。
+    /// </summary>
+    private static void ClearCurrentModelSet()
+    {
+        Application.Model.Property.Selection.Clear();
+        Application.Model.Property.Registry.Clear();
+        Application.Model.Entity.Load.Clear();
+    }
+
+    /// <summary>
     /// Entityの削除対象をParentIdに基づいて子孫へ展開する。
     /// </summary>
     private static HashSet<Guid> ExpandEntityDescendants(HashSet<Guid> roots)
@@ -338,6 +322,29 @@ public partial class ModelSetHub : BaseHub
         }
 
         return propertyIds;
+    }
+
+    /// <summary>
+    /// 読み出し・削除対象のIDをEntity、Propertyの順に検証する。
+    /// </summary>
+    private static (HashSet<Guid> EntityIds, HashSet<Guid> PropertyIds) ValidateRequestedIds(
+        IReadOnlyCollection<Guid> entityIds,
+        IReadOnlyCollection<Guid> propertyIds)
+    {
+        HashSet<Guid> entityIdSet = ValidateOptionalIds(
+            entityIds,
+            Application.Model.Entity.Registry.Items.Keys,
+            nameof(entityIds));
+        HashSet<Guid> propertyIdSet = ValidateOptionalIds(
+            propertyIds,
+            Application.Model.Property.Registry.Items.Keys,
+            nameof(propertyIds));
+        if (entityIdSet.Count == 0 && propertyIdSet.Count == 0)
+        {
+            throw new ArgumentException("At least one entity id or property id is required.", nameof(entityIds));
+        }
+
+        return (entityIdSet, propertyIdSet);
     }
 
     /// <summary>

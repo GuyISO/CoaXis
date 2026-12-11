@@ -138,6 +138,10 @@ public partial class IpcHub : BaseHub
                 _isClientConnected = notification.IsConnected;
                 EmitSignal(SignalName.ClientStatus, notification.IsConnected);
             }
+            else if (notification.Type == PendingNotificationType.Warning)
+            {
+                Application.Log.Warn(notification.Message);
+            }
             else
             {
                 if (_history.Count == HistoryLimit)
@@ -470,34 +474,42 @@ public partial class IpcHub : BaseHub
     private async Task HandleConnectionAsync(NamedPipeServerStream pipe, CancellationToken token)
     {
         using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, leaveOpen: true);
-        using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 1024, leaveOpen: true)
-        {
-            AutoFlush = true,
-            NewLine = "\n"
-        };
-
-        var connection = new ConnectionSession(writer, eventType =>
-            _pendingNotifications.Enqueue(PendingNotification.MessageSent(eventType)));
+        using var connectionCancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        CancellationToken connectionToken = connectionCancellation.Token;
+        ConnectionSession connection = null;
+        connection = new ConnectionSession(
+            pipe,
+            connectionCancellation,
+            eventType => _pendingNotifications.Enqueue(PendingNotification.MessageSent(eventType)),
+            message =>
+            {
+                Interlocked.CompareExchange(ref _activeConnection, null, connection);
+                _pendingNotifications.Enqueue(PendingNotification.Warning(message));
+            });
         Volatile.Write(ref _activeConnection, connection);
-        Task writeTask = connection.WriteLoopAsync(token);
+        Task writeTask = connection.WriteLoopAsync(connectionToken);
         try
         {
-            while (pipe.IsConnected && !token.IsCancellationRequested)
+            while (pipe.IsConnected && !connectionToken.IsCancellationRequested)
             {
-                string line = await reader.ReadLineAsync().ConfigureAwait(false);
+                string line = await reader.ReadLineAsync(connectionToken).ConfigureAwait(false);
                 if (line == null)
                 {
                     break;
                 }
 
-                IpcEnvelope response = await ProcessLineAsync(line, token).ConfigureAwait(false);
-                await connection.SendAndWaitAsync(response, token).ConfigureAwait(false);
+                IpcEnvelope response = await ProcessLineAsync(line, connectionToken).ConfigureAwait(false);
+                await connection.SendAndWaitAsync(response, connectionToken).ConfigureAwait(false);
             }
+        }
+        catch (OperationCanceledException) when (connectionToken.IsCancellationRequested && !token.IsCancellationRequested)
+        {
         }
         finally
         {
             Interlocked.CompareExchange(ref _activeConnection, null, connection);
             connection.Complete();
+            connectionCancellation.Cancel();
             await writeTask.ConfigureAwait(false);
         }
     }
@@ -620,10 +632,20 @@ public partial class IpcHub : BaseHub
     /// </summary>
     private sealed class ConnectionSession
     {
+        /// <summary>送信中を含むメッセージの上限件数。</summary>
+        private const int MessageLimit = 4096;
+        /// <summary>送信中を含むUTF-8データの上限バイト数。</summary>
+        private const int ByteLimit = 16 * 1024 * 1024;
+        /// <summary>行区切り。</summary>
+        private static readonly byte[] NewLine = { (byte)'\n' };
         /// <summary>接続先の書き込みストリーム。</summary>
-        private readonly StreamWriter _writer;
+        private readonly NamedPipeServerStream _pipe;
+        /// <summary>接続単位の処理を中断するトークン。</summary>
+        private readonly CancellationTokenSource _connectionCancellation;
         /// <summary>送信完了を受信スレッド側へ記録するコールバック。</summary>
         private readonly Action<string> _onMessageSent;
+        /// <summary>送信失敗の警告をメインスレッドへ渡すコールバック。</summary>
+        private readonly Action<string> _onWarning;
         /// <summary>応答と通知を順番に送るキュー。</summary>
         private readonly Channel<OutboundMessage> _outgoing = Channel.CreateUnbounded<OutboundMessage>(
             new UnboundedChannelOptions
@@ -631,16 +653,32 @@ public partial class IpcHub : BaseHub
                 SingleReader = true,
                 SingleWriter = false
             });
+        /// <summary>キューの上限と予約済み容量を保護する。</summary>
+        private readonly object _outgoingLock = new();
+        /// <summary>送信中を含むメッセージ数。</summary>
+        private int _messageCount;
+        /// <summary>送信中を含むUTF-8データのバイト数。</summary>
+        private long _byteCount;
+        /// <summary>送信の受付を終了したかどうか。</summary>
+        private bool _closed;
 
         /// <summary>
         /// 接続セッションの書き込み先を設定する。
         /// </summary>
-        /// <param name="writer">接続に対応するストリームライター</param>
+        /// <param name="pipe">接続に対応するパイプ</param>
+        /// <param name="connectionCancellation">接続単位の取消し</param>
         /// <param name="onMessageSent">書き込み完了時の通知</param>
-        public ConnectionSession(StreamWriter writer, Action<string> onMessageSent)
+        /// <param name="onWarning">書き込み失敗時の警告</param>
+        public ConnectionSession(
+            NamedPipeServerStream pipe,
+            CancellationTokenSource connectionCancellation,
+            Action<string> onMessageSent,
+            Action<string> onWarning)
         {
-            _writer = writer;
+            _pipe = pipe;
+            _connectionCancellation = connectionCancellation;
             _onMessageSent = onMessageSent;
+            _onWarning = onWarning;
         }
 
         /// <summary>
@@ -650,7 +688,7 @@ public partial class IpcHub : BaseHub
         /// <returns>キューへ追加できた場合はtrue</returns>
         public bool TryEnqueue(IpcEnvelope envelope)
         {
-            return _outgoing.Writer.TryWrite(new OutboundMessage(envelope, null));
+            return TryEnqueue(envelope, null);
         }
 
         /// <summary>
@@ -661,8 +699,47 @@ public partial class IpcHub : BaseHub
         public async Task SendAndWaitAsync(IpcEnvelope envelope, CancellationToken token)
         {
             var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            await _outgoing.Writer.WriteAsync(new OutboundMessage(envelope, completion), token).ConfigureAwait(false);
+            if (!TryEnqueue(envelope, completion))
+            {
+                throw new IOException("IPC connection is closed or its outgoing queue limit was exceeded.");
+            }
+
             await completion.Task.WaitAsync(token).ConfigureAwait(false);
+        }
+
+        /// <summary>容量を予約して送信メッセージを追加する。</summary>
+        private bool TryEnqueue(IpcEnvelope envelope, TaskCompletionSource<bool> completion)
+        {
+            byte[] data = JsonSerializer.SerializeToUtf8Bytes(envelope, IpcJsonOptions.Default);
+            long size = (long)data.Length + NewLine.Length;
+            lock (_outgoingLock)
+            {
+                if (_closed)
+                {
+                    return false;
+                }
+
+                if (_messageCount < MessageLimit && size <= ByteLimit - _byteCount)
+                {
+                    _messageCount++;
+                    _byteCount += size;
+                    if (_outgoing.Writer.TryWrite(new OutboundMessage(data, envelope.EventType ?? string.Empty, completion)))
+                    {
+                        return true;
+                    }
+
+                    _messageCount--;
+                    _byteCount -= size;
+                    return false;
+                }
+
+                _closed = true;
+                _outgoing.Writer.TryComplete();
+                _connectionCancellation.Cancel();
+            }
+
+            _onWarning($"Ipc: outgoing queue limit exceeded ({MessageLimit} messages or {ByteLimit} bytes); disconnecting client.");
+            return false;
         }
 
         /// <summary>
@@ -677,17 +754,22 @@ public partial class IpcHub : BaseHub
                 {
                     try
                     {
-                        string json = JsonSerializer.Serialize(message.Envelope, IpcJsonOptions.Default);
-                        await _writer.WriteLineAsync(json).ConfigureAwait(false);
-                        _onMessageSent(message.Envelope.EventType ?? string.Empty);
+                        await _pipe.WriteAsync(message.Data, token).ConfigureAwait(false);
+                        await _pipe.WriteAsync(NewLine, token).ConfigureAwait(false);
+                        _onMessageSent(message.EventType);
                         message.Completion?.TrySetResult(true);
                     }
                     catch (Exception exception) when (exception is IOException or ObjectDisposedException)
                     {
                         message.Completion?.TrySetException(exception);
                         FailPending(exception);
-                        Application.Log.Warn($"Ipc: client disconnected during message write. {exception.Message}");
+                        _onWarning($"Ipc: client disconnected during message write. {exception.Message}");
+                        _connectionCancellation.Cancel();
                         return;
+                    }
+                    finally
+                    {
+                        Release(message);
                     }
                 }
             }
@@ -703,11 +785,15 @@ public partial class IpcHub : BaseHub
         }
 
         /// <summary>
-        /// 新しい書き込みを停止し、キュー済みメッセージの送信を終える。
+        /// 新しい送信メッセージの受付を停止する。
         /// </summary>
         public void Complete()
         {
-            _outgoing.Writer.TryComplete();
+            lock (_outgoingLock)
+            {
+                _closed = true;
+                _outgoing.Writer.TryComplete();
+            }
         }
 
         /// <summary>
@@ -718,6 +804,17 @@ public partial class IpcHub : BaseHub
             while (_outgoing.Reader.TryRead(out OutboundMessage message))
             {
                 message.Completion?.TrySetException(exception);
+                Release(message);
+            }
+        }
+
+        /// <summary>送信または破棄したメッセージの予約容量を返す。</summary>
+        private void Release(OutboundMessage message)
+        {
+            lock (_outgoingLock)
+            {
+                _messageCount--;
+                _byteCount -= (long)message.Data.Length + NewLine.Length;
             }
         }
     }
@@ -727,19 +824,23 @@ public partial class IpcHub : BaseHub
     /// </summary>
     private sealed class OutboundMessage
     {
-        /// <summary>送信するIPCエンベロープ。</summary>
-        public IpcEnvelope Envelope { get; }
+        /// <summary>送信するUTF-8データ。</summary>
+        public byte[] Data { get; }
+        /// <summary>送信するイベント種別。</summary>
+        public string EventType { get; }
         /// <summary>応答書き込み完了通知。非同期通知ではnull。</summary>
         public TaskCompletionSource<bool> Completion { get; }
 
         /// <summary>
         /// 送信エンベロープと完了通知を設定する。
         /// </summary>
-        /// <param name="envelope">送信するIPCエンベロープ</param>
+        /// <param name="data">送信するUTF-8データ</param>
+        /// <param name="eventType">送信するイベント種別</param>
         /// <param name="completion">書き込み完了通知</param>
-        public OutboundMessage(IpcEnvelope envelope, TaskCompletionSource<bool> completion)
+        public OutboundMessage(byte[] data, string eventType, TaskCompletionSource<bool> completion)
         {
-            Envelope = envelope;
+            Data = data;
+            EventType = eventType;
             Completion = completion;
         }
     }
@@ -803,7 +904,8 @@ public partial class IpcHub : BaseHub
     {
         ClientStatus,
         MessageReceived,
-        MessageSent
+        MessageSent,
+        Warning
     }
 
     /// <summary>IPCタスクからメインスレッドへ渡すIPC通知。</summary>
@@ -815,16 +917,19 @@ public partial class IpcHub : BaseHub
         public bool IsConnected { get; }
         /// <summary>受信メッセージのイベント種別。</summary>
         public string EventType { get; }
+        /// <summary>メインスレッドで出力する警告。</summary>
+        public string Message { get; }
         /// <summary>送受信を検出した時刻。</summary>
         public DateTimeOffset Timestamp { get; }
         /// <summary>接続状態通知のサーバー世代。</summary>
         public int Generation { get; }
 
-        private PendingNotification(PendingNotificationType type, bool isConnected, string eventType, int generation)
+        private PendingNotification(PendingNotificationType type, bool isConnected, string eventType, int generation, string message = null)
         {
             Type = type;
             IsConnected = isConnected;
             EventType = eventType;
+            Message = message;
             Timestamp = DateTimeOffset.Now;
             Generation = generation;
         }
@@ -844,6 +949,11 @@ public partial class IpcHub : BaseHub
         /// <param name="eventType">送信したイベント種別</param>
         public static PendingNotification MessageSent(string eventType) =>
             new(PendingNotificationType.MessageSent, false, eventType, 0);
+
+        /// <summary>メインスレッドで出力する警告を生成する。</summary>
+        /// <param name="message">警告の内容</param>
+        public static PendingNotification Warning(string message) =>
+            new(PendingNotificationType.Warning, false, string.Empty, 0, message);
     }
 
     /// <summary>IPCの送受信履歴の1件。</summary>

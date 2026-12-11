@@ -20,6 +20,17 @@ public partial class ViewportCameraHub : BaseHub
 {
     #region Fields
 
+    /// <summary>注視点位置を変更中のTween。</summary>
+    private Tween _positionTween;
+    /// <summary>注視点回転を変更中のTween。</summary>
+    private Tween _rotationTween;
+    /// <summary>カメラ距離を変更中のTween。</summary>
+    private Tween _distanceTween;
+    /// <summary>正投影サイズを変更中のTween。</summary>
+    private Tween _sizeTween;
+    /// <summary>視野角を変更中のTween。</summary>
+    private Tween _fovTween;
+
     #endregion
 
     #region Properties
@@ -141,6 +152,7 @@ public partial class ViewportCameraHub : BaseHub
     /// </summary>
     public void MovePositionTo(Vector3 position, bool useTween = false)
     {
+        StopTween(ref _positionTween);
         if (useTween)
         {
             TweenPosition(position);
@@ -155,6 +167,7 @@ public partial class ViewportCameraHub : BaseHub
     /// </summary>
     public void MoveRotationTo(Quaternion rotation, bool useTween = false)
     {
+        StopTween(ref _rotationTween);
         if (useTween)
         {
             TweenRotation(rotation);
@@ -169,6 +182,7 @@ public partial class ViewportCameraHub : BaseHub
     /// </summary>
     public void SetDistance(float distance, bool useTween = false)
     {
+        StopTween(ref _distanceTween);
         if (useTween)
         {
             TweenDistance(distance);
@@ -183,6 +197,7 @@ public partial class ViewportCameraHub : BaseHub
     /// </summary>
     public void SetSizeTo(float size, bool useTween = false)
     {
+        StopTween(ref _sizeTween);
         if (useTween)
         {
             TweenSize(size);
@@ -197,6 +212,7 @@ public partial class ViewportCameraHub : BaseHub
     /// </summary>
     public void SetFov(float fov, bool useTween = false)
     {
+        StopTween(ref _fovTween);
         if (useTween)
         {
             TweenFov(fov);
@@ -489,7 +505,8 @@ public partial class ViewportCameraHub : BaseHub
     private void TweenPosition(Vector3 position)
     {
         Vector3 start = Position;
-        BuildTween().TweenMethod(Callable.From<float>(t =>
+        _positionTween = BuildTween();
+        _positionTween.TweenMethod(Callable.From<float>(t =>
             UpdatePosition(start.Lerp(position, t))), 0f, 1f,
             Application.Setting.Current.Camera.TweenDuration);
     }
@@ -500,7 +517,8 @@ public partial class ViewportCameraHub : BaseHub
     private void TweenRotation(Quaternion rotation)
     {
         Quaternion start = Rotation;
-        BuildTween().TweenMethod(Callable.From<float>(t =>
+        _rotationTween = BuildTween();
+        _rotationTween.TweenMethod(Callable.From<float>(t =>
             UpdateRotation(start.Slerp(rotation, t))), 0f, 1f,
             Application.Setting.Current.Camera.TweenDuration);
     }
@@ -511,7 +529,8 @@ public partial class ViewportCameraHub : BaseHub
     private void TweenDistance(float distance)
     {
         float start = Distance;
-        BuildTween().TweenMethod(Callable.From<float>(value =>
+        _distanceTween = BuildTween();
+        _distanceTween.TweenMethod(Callable.From<float>(value =>
             UpdateDistance(value)), start, distance,
             Application.Setting.Current.Camera.TweenDuration);
     }
@@ -522,7 +541,8 @@ public partial class ViewportCameraHub : BaseHub
     private void TweenSize(float size)
     {
         float start = Size;
-        BuildTween().TweenMethod(Callable.From<float>(value =>
+        _sizeTween = BuildTween();
+        _sizeTween.TweenMethod(Callable.From<float>(value =>
             UpdateSize(value)), start, size,
             Application.Setting.Current.Camera.TweenDuration);
     }
@@ -533,9 +553,23 @@ public partial class ViewportCameraHub : BaseHub
     private void TweenFov(float fov)
     {
         float start = Fov;
-        BuildTween().TweenMethod(Callable.From<float>(value =>
+        _fovTween = BuildTween();
+        _fovTween.TweenMethod(Callable.From<float>(value =>
             UpdateFov(value)), start, fov,
             Application.Setting.Current.Camera.TweenDuration);
+    }
+
+    /// <summary>
+    /// 同じカメラ状態を更新中のTweenを停止する。
+    /// </summary>
+    private static void StopTween(ref Tween tween)
+    {
+        if (tween != null && tween.IsValid())
+        {
+            tween.Kill();
+        }
+
+        tween = null;
     }
 
     /// <summary>

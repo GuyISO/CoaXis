@@ -1,8 +1,4 @@
-extends SceneTree
-
-
-func _initialize() -> void:
-	_run.call_deferred()
+extends "res://tests/test_scene_tree.gd"
 
 
 func _run() -> void:

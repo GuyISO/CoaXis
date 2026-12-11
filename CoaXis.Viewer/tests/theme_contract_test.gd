@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/test_scene_tree.gd"
 
 const THEMES: Dictionary = {
 	"dark": "res://assets/theme/coaxis_dark.tres",
@@ -34,10 +34,6 @@ const REQUIRED_STYLEBOXES: Dictionary = {
 	"CoaXisToggleButton": ["pressed"],
 	"OptionButton": ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"],
 }
-
-
-func _initialize() -> void:
-	_run.call_deferred()
 
 
 func _run() -> void:

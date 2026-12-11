@@ -88,7 +88,10 @@ public partial class ModelHierarchyContract : Node
                 new ModelPropertyDto { Id = childPropertyId, ParentId = propertyId }
             }));
 
+        CheckAdditions(parentId, childId, propertyId, childPropertyId);
+        CheckReadAndRemoveIds(parentId, childId, propertyId, childPropertyId);
         CheckVisibilityRoundTrip();
+        CheckParticleColorMapping();
 
         Application.Model.ModelSet.Remove(new[] { parentId }, Array.Empty<Guid>());
         Check(Application.Model.Entity.Registry.Get(parentId) == null
@@ -112,30 +115,74 @@ public partial class ModelHierarchyContract : Node
         ExpectInvalidTransition(entity.BeginLoading);
     }
 
-    private static void CheckVisibilityRoundTrip()
+    private static void CheckAdditions(Guid parentId, Guid childId, Guid propertyId, Guid childPropertyId)
     {
-        Guid entityId = Guid.NewGuid();
-        Guid propertyId = Guid.NewGuid();
-        var entity = new ModelEntityDto { Id = entityId, Visibility = "99" };
-        var property = new ModelPropertyDto { Id = propertyId, ParentId = entityId, Visibility = "99" };
+        var existingEntities = new[]
+        {
+            Application.Model.Entity.Registry.Get(parentId),
+            Application.Model.Entity.Registry.Get(childId)
+        };
+        var existingProperties = new[]
+        {
+            Application.Model.Property.Registry.Get(propertyId),
+            Application.Model.Property.Registry.Get(childPropertyId)
+        };
+        Guid newEntityId = Guid.NewGuid();
+        Guid newChildEntityId = Guid.NewGuid();
+        Guid newPropertyId = Guid.NewGuid();
+        Guid newChildPropertyId = Guid.NewGuid();
+        var entities = ModelFactory.CreateEntityAdditions(
+            new[]
+            {
+                new ModelEntityDto { Id = newEntityId, ParentId = childId },
+                new ModelEntityDto { Id = newChildEntityId, ParentId = newEntityId }
+            },
+            existingEntities);
+        var properties = ModelFactory.CreatePropertyAdditions(
+            new[]
+            {
+                new ModelPropertyDto { Id = newPropertyId, ParentId = childPropertyId },
+                new ModelPropertyDto { Id = newChildPropertyId, ParentId = newPropertyId }
+            },
+            existingProperties);
+        Check(entities.Count == 2 && entities[0].Id == newEntityId && entities[0].ParentId == childId
+            && entities[1].Id == newChildEntityId && entities[1].ParentId == newEntityId,
+            "既存Entityを親とする追加の検証に失敗した");
+        Check(properties.Count == 2 && properties[0].Id == newPropertyId && properties[0].ParentId == childPropertyId
+            && properties[1].Id == newChildPropertyId && properties[1].ParentId == newPropertyId,
+            "既存Propertyを親とする追加の検証に失敗した");
 
-        Application.Model.ModelSet.Add(new[] { entity }, new[] { property });
+        ExpectRegisteredId(
+            () => ModelFactory.CreateEntityAdditions(
+                new[] { new ModelEntityDto { Id = newEntityId }, new ModelEntityDto { Id = childId } },
+                existingEntities),
+            "ModelEntity", childId, "entityDtos");
+        ExpectRegisteredId(
+            () => ModelFactory.CreatePropertyAdditions(
+                new[]
+                {
+                    new ModelPropertyDto { Id = newPropertyId, ParentId = propertyId },
+                    new ModelPropertyDto { Id = childPropertyId, ParentId = propertyId }
+                },
+                existingProperties),
+            "ModelProperty", childPropertyId, "propertyDtos");
+    }
+
+    private static void ExpectRegisteredId(Action action, string modelName, Guid id, string parameterName)
+    {
         try
         {
-            ModelSetPayload read = Application.Model.ModelSet.Read(new[] { entityId }, new[] { propertyId });
-            Check(read.Entities[0].Visibility == "99" && read.Properties[0].Visibility == "99",
-                "初期Visibilityの未定義値が読み出し時に保持されない");
-            ExpectInvalid(() => Application.Model.ModelSet.Modify(
-                new[] { new ModelEntityModificationDto { Id = entityId, Visibility = "99" } },
-                Array.Empty<ModelPropertyModificationDto>()));
-            ExpectInvalid(() => Application.Model.ModelSet.Modify(
-                Array.Empty<ModelEntityModificationDto>(),
-                new[] { new ModelPropertyModificationDto { Id = propertyId, Visibility = "99" } }));
+            action();
         }
-        finally
+        catch (ArgumentException exception)
         {
-            Application.Model.ModelSet.Remove(new[] { entityId }, Array.Empty<Guid>());
+            Check(exception.ParamName == parameterName
+                && exception.Message.StartsWith($"{modelName} ID '{id}' is already registered.", StringComparison.Ordinal),
+                "既存IDとの重複エラーが変化した");
+            return;
         }
+
+        throw new InvalidOperationException("既存IDとの重複が受理された");
     }
 
     private static void ExpectInvalid(Action action)

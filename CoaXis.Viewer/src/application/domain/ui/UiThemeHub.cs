@@ -126,6 +126,13 @@ public partial class UiThemeHub : BaseHub
 		ApplyTheme(themeId);
 	}
 
+	public override void _ExitTree()
+	{
+		Input.SetCustomMouseCursor(null);
+
+		base._ExitTree();
+	}
+
 	#endregion
 
 	#region Events

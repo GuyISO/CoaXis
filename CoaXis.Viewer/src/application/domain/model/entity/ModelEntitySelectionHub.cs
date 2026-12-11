@@ -90,10 +90,7 @@ public partial class ModelEntitySelectionHub : BaseHub
         // ピック結果が null または実体が null の場合、Setモードの場合は選択をクリアする、Hitしているかは選択においては関係ない
         if (pickResult == null || pickResult.EntityId == Guid.Empty)
         {
-            if (Application.Model.Selection.CurrentMode == ModelSelectionMode.Set)
-            {
-                Application.Model.Selection.Clear();
-            }
+            ClearEmptyPickForSetMode();
             return;
         }
 
@@ -131,10 +128,7 @@ public partial class ModelEntitySelectionHub : BaseHub
 
         if (pickResults == null || pickResults.Length == 0)
         {
-            if (Application.Model.Selection.CurrentMode == ModelSelectionMode.Set)
-            {
-                Application.Model.Selection.Clear();
-            }
+            ClearEmptyPickForSetMode();
             return;
         }
 
@@ -146,10 +140,7 @@ public partial class ModelEntitySelectionHub : BaseHub
 
         if (entityIds.Length == 0)
         {
-            if (Application.Model.Selection.CurrentMode == ModelSelectionMode.Set)
-            {
-                Application.Model.Selection.Clear();
-            }
+            ClearEmptyPickForSetMode();
             return;
         }
 
@@ -501,6 +492,17 @@ public partial class ModelEntitySelectionHub : BaseHub
     #endregion
 
     #region Helpers
+
+    /// <summary>
+    /// 対象のないPickではSetモードに限り選択を解除する。
+    /// </summary>
+    private static void ClearEmptyPickForSetMode()
+    {
+        if (Application.Model.Selection.CurrentMode == ModelSelectionMode.Set)
+        {
+            Application.Model.Selection.Clear();
+        }
+    }
 
     /// <summary>
     /// 選択対象へ追加し、Entity単位の変更通知を発行する。

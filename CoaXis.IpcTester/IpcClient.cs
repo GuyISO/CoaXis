@@ -18,6 +18,7 @@ public sealed class IpcClient : IDisposable
     private readonly CancellationTokenSource _cancellation = new();
     private readonly Action<string> _notificationReceived;
     private readonly Action<Exception> _connectionLost;
+    private readonly object _stateLock = new();
     private StreamReader _reader;
     private TaskCompletionSource<string> _pendingResponse;
     private string _pendingEventId;
@@ -53,14 +54,23 @@ public sealed class IpcClient : IDisposable
     /// <returns>Viewerから受け取った生の応答JSON</returns>
     public async Task<string> SendAsync(IpcEnvelope envelope)
     {
-        if (_pendingResponse != null)
+        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_stateLock)
         {
-            throw new InvalidOperationException("別の要求の応答を待っています。");
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(IpcClient));
+            }
+
+            if (_pendingResponse != null)
+            {
+                throw new InvalidOperationException("別の要求の応答を待っています。");
+            }
+
+            _pendingEventId = envelope.EventId;
+            _pendingResponse = completion;
         }
 
-        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _pendingEventId = envelope.EventId;
-        _pendingResponse = completion;
         try
         {
             string requestJson = JsonSerializer.Serialize(envelope, IpcJsonOptions.Default);
@@ -70,8 +80,11 @@ public sealed class IpcClient : IDisposable
         }
         finally
         {
-            _pendingResponse = null;
-            _pendingEventId = null;
+            lock (_stateLock)
+            {
+                _pendingResponse = null;
+                _pendingEventId = null;
+            }
         }
     }
 
@@ -80,17 +93,29 @@ public sealed class IpcClient : IDisposable
     /// </summary>
     public void Dispose()
     {
-        if (_disposed)
+        DisposeCore();
+    }
+
+    private bool DisposeCore()
+    {
+        TaskCompletionSource<string> pendingResponse;
+        lock (_stateLock)
         {
-            return;
+            if (_disposed)
+            {
+                return false;
+            }
+
+            _disposed = true;
+            pendingResponse = _pendingResponse;
         }
 
-        _disposed = true;
         _cancellation.Cancel();
-        _pendingResponse?.TrySetException(new IOException("Viewerとの接続が切断されました。"));
+        pendingResponse?.TrySetException(new IOException("Viewerとの接続が切断されました。"));
         _pipe.Dispose();
         _reader?.Dispose();
         _cancellation.Dispose();
+        return true;
     }
 
     private async Task ReadLoopAsync()
@@ -107,10 +132,16 @@ public sealed class IpcClient : IDisposable
 
                 IpcEnvelope message = JsonSerializer.Deserialize<IpcEnvelope>(json, IpcJsonOptions.Default)
                     ?? throw new InvalidDataException("Viewerから空のメッセージを受信しました。");
-                if (message.EventType == IpcEventType.Common.Result &&
-                    _pendingResponse != null &&
-                    message.CorrelationId == _pendingEventId &&
-                    _pendingResponse.TrySetResult(json))
+                bool handled;
+                lock (_stateLock)
+                {
+                    handled = message.EventType == IpcEventType.Common.Result &&
+                        _pendingResponse != null &&
+                        message.CorrelationId == _pendingEventId &&
+                        _pendingResponse.TrySetResult(json);
+                }
+
+                if (handled)
                 {
                     continue;
                 }
@@ -120,9 +151,8 @@ public sealed class IpcClient : IDisposable
         }
         catch (Exception exception)
         {
-            if (!_disposed)
+            if (DisposeCore())
             {
-                Dispose();
                 _connectionLost(exception);
             }
         }

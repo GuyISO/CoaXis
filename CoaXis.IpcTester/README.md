@@ -17,6 +17,7 @@ IPC Testerからモデル集合の読み込み・追加・削除・変更・読�
 9. 左側の通信履歴から要求や通知を選ぶと、送信JSONと受信JSONを確認できる。通知のJSONは「応答JSON」に表示される。Read結果の`modelSet`も応答JSON欄で確認できる。
 
 Viewerは同時に1クライアントだけ接続できる。別のクライアントを使うときはIPC Testerを切断する。
+同一接続で応答待ちにできる要求は1件であり、応答待ちの間に別の要求を送ると拒否される。
 
 EntityとPropertyの選択が変わると、それぞれ`ModelEntitySelected`または`ModelPropertySelected`を履歴へ記録し、選択件数と全IDを確認できる。全解除の通知ではID配列は空になる。
 
@@ -36,6 +37,7 @@ EntityとPropertyの選択が変わると、それぞれ`ModelEntitySelected`ま
 - 実体CSV: ヘッダー付き15列、または末尾に`IsPropertyTreeVisible`（`true`/`false`、Viewport上のProperty OverlayTree初期表示）を加えた16列。`Id,ParentId,Type,Name,PositionX,PositionY,PositionZ,RotationX,RotationY,RotationZ,RotationW,Visibility,IsCollapsed,IconId,ScenePath[,IsPropertyTreeVisible]`。15列の場合は`false`として扱う。JSONの`ModelEntityDto`も`IsPropertyTreeVisible`（省略時`false`）を持つ。
 - 属性CSV: ヘッダー付き5列（`Id,ParentId,PropertyType,ValueType,Value`）、または表示設定とパーティクル指定を含む11列（`Id,ParentId,PropertyType,ValueType,Value,Visibility,IconId,ParticleEmitterType,ParticleBehaviorType,ParticleTextureId,ParticleColor`）。11列形式の空欄は既定値（`Inherit`・アイコンなし・発生源`None`・挙動`None`・`Star`・白）として扱う。発生源は`None`/`Point`/`Box`/`Sphere`/`Surface`、挙動は`None`/`Disperse`/`Sparkle`/`Emerge`。発生源と挙動は両方`None`か両方指定する。未指定の場合は空配列を送る。
 - 現行のプロトコルバージョンは`IpcProtocolVersion.Current`を参照する。画像パスを送信するクライアントは`IconId`を使う現行契約に合わせる。
+- 初期`Visibility`をJSONで省略した場合は`Inherit`。明示値は`Inherit`・`Visible`・`Invisible`のみで、`null`・空文字・数値などは不正として要求全体を拒否する。部分更新では`null`は従来どおり変更なしを意味する。
 - 数値はカルチャに依存しない小数点表記とする。CSVは引用符内のカンマと二重引用符を扱う。
 
 ## 切り分け
@@ -44,3 +46,4 @@ EntityとPropertyの選択が変わると、それぞれ`ModelEntitySelected`ま
 - Viewerの処理結果は応答JSON内の `payload.ok`、`payload.errorCode`、`payload.message` で確認する。
 - ファイル読込、接続、応答待ちの失敗は履歴と応答JSON欄で確認する。ViewerからResultが返らない場合も接続・タイムアウトを切り分ける。
 - `MAIN_THREAD_TIMEOUT`で処理開始後の結果が不明と返された場合、処理は継続する可能性がある。変更要求を再送する前に`ReadModelSet`などで現在の状態を確認する。処理開始前のタイムアウトでは要求は実行されない。
+- Viewerからの送信待ちと送信中の合計が4096件またはUTF-8で16 MiBを超えると、Viewerは警告を記録し、そのクライアントを切断する。単一の応答が16 MiBを超える場合も切断される。未受信の応答や通知は保証されないため、再接続後に状態を確認する。選択状態など、現在取得手段のない状態は再接続だけでは復元されない。この上限は送信データの制限であり、シリアライズ中の一時メモリや受信データの上限ではない。

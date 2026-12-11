@@ -138,6 +138,26 @@ public partial class ModelSelectionContract : Node
         selection.SetMode(ModelSelectionMode.Set);
         Application.Model.Entity.Pick.NotifyResult(null);
         Check(property.Count == 0, "空PickでProperty選択が解除されない");
+        property.Set(firstId);
+        Application.Model.Entity.Pick.NotifyResults(Array.Empty<PickResult>());
+        Check(property.Count == 0, "空のPick結果配列でProperty選択が解除されない");
+        using (var emptyPick = new PickResult())
+        {
+            property.Set(firstId);
+            Application.Model.Entity.Pick.NotifyResults(new[] { emptyPick });
+            Check(property.Count == 0, "EntityのないPick結果でProperty選択が解除されない");
+            property.Set(firstId);
+            selection.SetMode(ModelSelectionMode.Add);
+            Application.Model.Entity.Pick.NotifyResult(null);
+            Application.Model.Entity.Pick.NotifyResults(Array.Empty<PickResult>());
+            Application.Model.Entity.Pick.NotifyResults(new[] { emptyPick });
+            Check(property.Contains(firstId), "Addモードの空PickがProperty選択を解除した");
+            selection.SetMode(ModelSelectionMode.Set);
+            Application.Model.Entity.Pick.SetHandlingMode(PickHandlingMode.Measurement);
+            Application.Model.Entity.Pick.NotifyResults(new[] { emptyPick });
+            Check(property.Contains(firstId), "計測モードの空PickがProperty選択を解除した");
+        }
+        Application.Model.Entity.Pick.SetHandlingMode(PickHandlingMode.Selection);
         property.Set(lastId);
         property.Add(childId);
         property.Add(firstId);

@@ -6,6 +6,7 @@ CoaXis は、3D モデルの可視化と事前アセット生成を分離して�
 
 - CoaXis.Viewer
   - 3D 表示・操作・IPC 連携を担当する Godot プロジェクト
+  - カメラの位置・回転・距離・正投影サイズ・視野角は、それぞれ新しい操作が同じ項目の移動アニメーションを中断する。
 - CoaXis.Protocol.Viewer
   - 共通契約と IPC で使う DTO / 定義を管理するプロジェクト
 - CoaXis.IpcTester
@@ -17,7 +18,7 @@ CoaXis は、3D モデルの可視化と事前アセット生成を分離して�
 
 ## テスト
 
-Godot 4.6.3 .NET版と.NET SDKを用意し、リポジトリルートのPowerShellで実行する。テスト起動時にはViewerの既定Named Pipeサーバーも起動するため、ほかのViewerやIPCクライアントを終了してから実行する。
+Godot 4.6.3 .NET版と.NET SDKを用意し、リポジトリルートのPowerShellで実行する。ヘッドレステストはViewerの既定Named Pipeサーバーを起動せず、IPC契約テストは専用の一意なパイプを使用する。設定ファイルなどは通常のViewerと共有するため、テスト中の設定変更は避ける。
 
 ```powershell
 $godot = 'C:\Development\Godot\Godot_v4.6.3-stable_mono_win64_console.exe'
@@ -27,25 +28,41 @@ dotnet build .\CoaXis.sln
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
 
 $tests = @(
-    'model_hierarchy_contract_test.gd',
-    'model_selection_contract_test.gd',
-    'model_search_contract_test.gd',
-    'model_property_selected_ipc_contract_test.gd',
-    'viewport_interaction_contract_test.gd',
-    'viewport_pick_contract_test.gd',
-    'search_ui_focus_test.gd',
-    'theme_contract_test.gd',
-    'window_title_contract_test.gd'
+    @('model_hierarchy_contract_test.gd', 'Model hierarchy contract passed.'),
+    @('model_selection_contract_test.gd', 'Model selection contract passed.'),
+    @('model_search_contract_test.gd', 'Model search contract passed.'),
+    @('model_property_selected_ipc_contract_test.gd', 'ModelPropertySelected IPC contract passed.'),
+    @('viewport_interaction_contract_test.gd', 'Viewport interaction contract passed.'),
+    @('viewport_camera_tween_contract_test.gd', 'Viewport camera tween contract passed.'),
+    @('viewport_pick_contract_test.gd', 'Viewport pick contract passed.'),
+    @('search_ui_focus_test.gd', 'Search UI focus and result tree contracts passed.'),
+    @('theme_contract_test.gd', 'Viewer theme contract passed.'),
+    @('window_title_contract_test.gd', 'Window title contract passed.')
 )
 foreach ($test in $tests) {
-    & $godot --headless --path .\CoaXis.Viewer --script "res://tests/$test"
-    if ($LASTEXITCODE -ne 0) { throw "Test failed: $test" }
+    $output = & $godot --headless --path .\CoaXis.Viewer --script "res://tests/$($test[0])" 2>&1 | Out-String
+    $code = $LASTEXITCODE
+    Write-Host $output
+    if ($code -ne 0 -or -not $output.Contains($test[1]) -or $output -match '(?i)ERROR:|leaked') {
+        throw "Test failed: $($test[0])"
+    }
 }
 ```
 
-`$godot`は実際のGodot実行ファイルのパスに合わせる。`input_hub_focus_test.gd`はヘッドレスでは実行できず、ウィンドウのフォーカスを切り替えられる表示環境で次のように実行する。
+`$godot`は実際のGodot実行ファイルのパスに合わせる。`input_hub_focus_test.gd`はヘッドレスでは実行できず、既定Named Pipeサーバーも起動するため、ほかのViewerやIPCクライアントを終了し、ウィンドウのフォーカスを切り替えられる表示環境で次のように実行する。
 
 ```powershell
-& $godot --path .\CoaXis.Viewer --script res://tests/input_hub_focus_test.gd
-if ($LASTEXITCODE -ne 0) { throw 'Input focus test failed.' }
+$output = & $godot --path .\CoaXis.Viewer --script res://tests/input_hub_focus_test.gd 2>&1 | Out-String
+$code = $LASTEXITCODE
+Write-Host $output
+if ($code -ne 0 -or $output -notmatch 'Input hub focus contract passed\.' -or $output -match '(?i)ERROR:|leaked') {
+    throw 'Input focus test or shutdown failed.'
+}
+```
+
+IPC Testerのクライアント契約は、一意なテスト用Named Pipeを使って検証する。
+
+```powershell
+dotnet run --project .\CoaXis.IpcTester.Tests\CoaXis.IpcTester.Tests.csproj
+if ($LASTEXITCODE -ne 0) { throw 'IPC client contract failed.' }
 ```

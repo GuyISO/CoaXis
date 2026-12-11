@@ -131,15 +131,9 @@ public static partial class ModelPropertyMapper
     /// </summary>
     private static Color? ParseParticleColorText(Guid propertyId, string colorText)
     {
-        string text = colorText.Trim();
-        if (text.Length == 0)
+        if (TryParseParticleColor(colorText, out Color? color))
         {
-            return null;
-        }
-
-        if (HexColorPattern().IsMatch(text))
-        {
-            return Color.FromHtml(text);
+            return color;
         }
 
         throw new ArgumentException(
@@ -205,20 +199,36 @@ public static partial class ModelPropertyMapper
             throw new ArgumentException($"ModelProperty '{dto.Id}' has a null ParticleColor.", nameof(dto));
         }
 
-        string text = dto.ParticleColor.Trim();
-        if (text.Length == 0)
+        if (TryParseParticleColor(dto.ParticleColor, out Color? color))
         {
-            return null;
-        }
-
-        if (HexColorPattern().IsMatch(text))
-        {
-            return Color.FromHtml(text);
+            return color;
         }
 
         throw new ArgumentException(
             $"ModelProperty '{dto.Id}' has an invalid ParticleColor '{dto.ParticleColor}'; expected '#RRGGBB'.",
             nameof(dto));
+    }
+
+    /// <summary>
+    /// パーティクル色文字列を既定色またはRGB色へ変換する。
+    /// </summary>
+    private static bool TryParseParticleColor(string colorText, out Color? color)
+    {
+        string text = colorText.Trim();
+        if (text.Length == 0)
+        {
+            color = null;
+            return true;
+        }
+
+        if (HexColorPattern().IsMatch(text))
+        {
+            color = Color.FromHtml(text);
+            return true;
+        }
+
+        color = null;
+        return false;
     }
 
     /// <summary>

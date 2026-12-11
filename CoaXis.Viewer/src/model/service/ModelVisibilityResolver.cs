@@ -10,11 +10,10 @@ public static class ModelVisibilityResolver
     /// <summary>
     /// JSON の表示設定文字列を ModelVisibility に変換する。
     /// </summary>
+    /// <exception cref="ArgumentException">定義されていない表示設定の場合</exception>
     public static ModelVisibility Parse(string visibility)
     {
-        return Enum.TryParse(visibility, true, out ModelVisibility parsedVisibility)
-            ? parsedVisibility
-            : ModelVisibility.Inherit;
+        return ParseStrict(visibility);
     }
 
     /// <summary>
@@ -24,9 +23,7 @@ public static class ModelVisibilityResolver
     public static ModelVisibility ParseStrict(string visibility)
     {
         if (Enum.TryParse(visibility?.Trim(), true, out ModelVisibility parsed)
-            && Enum.IsDefined(parsed)
-            && !string.IsNullOrWhiteSpace(visibility)
-            && !int.TryParse(visibility.Trim(), out _))
+            && string.Equals(Enum.GetName(parsed), visibility.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             return parsed;
         }

@@ -82,25 +82,9 @@ public static class ModelFactory
         }
 
         IReadOnlyList<ModelEntity> additions = CreateEntities(entityDtos, nameof(entityDtos));
-        var mergedById = new Dictionary<Guid, ModelEntity>();
-        foreach (ModelEntity entity in existingEntities)
-        {
-            mergedById.Add(entity.Id, entity);
-        }
-
-        foreach (ModelEntity entity in additions)
-        {
-            if (mergedById.ContainsKey(entity.Id))
-            {
-                throw new ArgumentException(
-                    $"ModelEntity ID '{entity.Id}' is already registered.",
-                    nameof(entityDtos));
-            }
-
-            mergedById.Add(entity.Id, entity);
-        }
-
-        ValidateEntityHierarchy(new List<ModelEntity>(mergedById.Values));
+        List<ModelEntity> merged = MergeAdditions(
+            existingEntities, additions, entity => entity.Id, "ModelEntity", nameof(entityDtos));
+        ValidateEntityHierarchy(merged);
         return additions;
     }
 
@@ -122,26 +106,10 @@ public static class ModelFactory
         }
 
         IReadOnlyList<ModelProperty> additions = CreateProperties(propertyDtos, nameof(propertyDtos));
-        var mergedById = new Dictionary<Guid, ModelProperty>();
-        foreach (ModelProperty property in existingProperties)
-        {
-            mergedById.Add(property.Id, property);
-        }
-
-        foreach (ModelProperty property in additions)
-        {
-            if (mergedById.ContainsKey(property.Id))
-            {
-                throw new ArgumentException(
-                    $"ModelProperty ID '{property.Id}' is already registered.",
-                    nameof(propertyDtos));
-            }
-
-            mergedById.Add(property.Id, property);
-        }
-
+        List<ModelProperty> merged = MergeAdditions(
+            existingProperties, additions, property => property.Id, "ModelProperty", nameof(propertyDtos));
         ValidateHierarchy(
-            new List<ModelProperty>(mergedById.Values),
+            merged,
             property => property.Id,
             property => property.ParentId,
             "ModelProperty");
@@ -274,6 +242,38 @@ public static class ModelFactory
             property => property.Id,
             property => property.ParentId,
             "ModelProperty");
+    }
+
+    /// <summary>
+    /// 既存モデルと追加モデルをIDの重複を検証しながら結合する。
+    /// </summary>
+    private static List<TModel> MergeAdditions<TModel>(
+        IReadOnlyCollection<TModel> existing,
+        IReadOnlyList<TModel> additions,
+        Func<TModel, Guid> getId,
+        string modelName,
+        string parameterName)
+    {
+        var mergedById = new Dictionary<Guid, TModel>();
+        foreach (TModel model in existing)
+        {
+            mergedById.Add(getId(model), model);
+        }
+
+        foreach (TModel model in additions)
+        {
+            Guid id = getId(model);
+            if (mergedById.ContainsKey(id))
+            {
+                throw new ArgumentException(
+                    $"{modelName} ID '{id}' is already registered.",
+                    parameterName);
+            }
+
+            mergedById.Add(id, model);
+        }
+
+        return new List<TModel>(mergedById.Values);
     }
 
     /// <summary>

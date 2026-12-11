@@ -21,5 +21,6 @@ description: "Use when changing CoaXis architecture, state ownership, layer boun
 - **モデル選択:** 共通モードは`ModelSelectionHub`、選択集合はEntity/Property各SelectionHubが所有する。新たな選択の追加前に他種別の選択を解除し、両集合を同時に非空にしない。PropertyはTreeなどのUIから選択し、EntityのPickには含めない。
 - **Viewport:** Camera状態・操作は`ViewportCameraHub`、操作状態は`ViewportInteractionHub`、Layer状態は`ViewportDisplayHub`が所有する。`ViewportHub`は構成、`CameraRig`は状態のScene反映に限る。
 - **IPC:** Protocolはwire DTOとenvelopeを扱い、ViewerがDTOからドメインへ変換する。単純なpayload factoryはpayload自身に置き、専用Builderを増やさない。
+- **IPC過負荷:** 送信待ちに上限を設ける場合は、通知を黙って破棄せず接続を閉じて警告する。未受信の応答・通知や再接続時の状態復元を保証しないことを利用者に明示する。
 - **WinForms UI:** CoaXisのWindows Formsアプリケーションは`CoaXis.Ui`を参照し、フォームは`CoaXisForm`、通常のボタンは`CoaXisButton`、ページナビゲーションは`CoaXisNavigationRail`を基本にする。共有SVGは`CoaXisUiAssets`から参照し、アプリ間で重複保持しない。共通テーマが必要なコントロールは`ICoaXisThemedControl`を実装し、自身の外観を適用する。`ThemeManager`はテーマを保持し対象ツリーへ配布するが、個々のコントロール種別を判定しない。`CoaXisForm`は表示時とテーマ切替時に配下へ適用する。
 - **Application Hub:** 7 region（`Fields / Properties / Signals / Lifecycle / Events / Methods / Helpers`）をこの順で必ず置く。`[Signal]` と`NotifyXxx`はSignals、購読処理・`OnXxx`はEvents、操作はMethods、補助はHelpers。Lifecycle以外の全メンバーにXML summaryを付け、Actions/Notifications regionは使わない。
