@@ -108,6 +108,12 @@ public partial class ViewportInteractionHandler : SubViewport
     {
         ViewportInteractionMode mode = Application.Viewport.Interaction.Mode;
 
+        if (mode != ViewportInteractionMode.None && button.Canceled)
+        {
+            Application.Viewport.Interaction.SetMode(ViewportInteractionMode.None);
+            return;
+        }
+
         // 入力モードに応じて、マウス入力の処理を分岐する
         if (mode == ViewportInteractionMode.None)
         {
@@ -172,14 +178,6 @@ public partial class ViewportInteractionHandler : SubViewport
     /// <param name="button">マウスボタン入力イベント</param>
     private void HandlePickModeInput(InputEventMouseButton button)
     {
-        // ウィンドウフォーカス喪失などのキャンセル時は即時終了
-        if (button.Canceled)
-        {
-            // 何らかの理由で操作がキャンセルされた場合は、確実にコントロールを終了する
-            Application.Viewport.Interaction.SetMode(ViewportInteractionMode.None);
-            return;
-        }
-
         // 左ボタンのクリック終了を検知したら矩形選択操作を終了
         if (!button.Pressed && button.ButtonIndex == MouseButton.Left)
         {
@@ -204,14 +202,6 @@ public partial class ViewportInteractionHandler : SubViewport
     /// <param name="button">マウスボタン入力イベント</param>
     private void HandleCameraControlModeInput(InputEventMouseButton button)
     {
-        // ウィンドウフォーカス喪失などのキャンセル時は即時終了
-        if (button.Canceled)
-        {
-            // 何らかの理由で操作がキャンセルされた場合は、確実にコントロールを終了する
-            Application.Viewport.Interaction.SetMode(ViewportInteractionMode.None);
-            return;
-        }
-
         // 中ボタンのクリック終了を検知したら移動していなければクリックとみなして Focus を行い、カメラコントロールを終了する
         if (!button.Pressed && button.ButtonIndex == MouseButton.Middle)
         {

@@ -342,16 +342,37 @@ public partial class IpcHub : BaseHub
     /// <param name="pipeName">待ち受けるパイプ名</param>
     public void StartPipeServer(string pipeName)
     {
-        if (_listenTask != null && !_listenTask.IsCompleted)
+        if (_cts != null && _listenTask is { IsCompleted: false })
         {
             return;
         }
 
+        Task previousListenTask = _listenTask;
         _cts = new CancellationTokenSource();
         CancellationToken token = _cts.Token;
         _pipeName = pipeName;
         int generation = ++_serverGeneration;
-        _listenTask = Task.Run(() => AcceptLoopAsync(pipeName, generation, token), token);
+        // 連続停止・再起動でも古い受信処理が終了してから次のサーバーを起動する。
+        _listenTask = Task.Run(async () =>
+        {
+            if (previousListenTask != null)
+            {
+                try
+                {
+                    await previousListenTask.ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (previousListenTask.IsCanceled)
+                {
+                }
+                catch (Exception exception) when (previousListenTask.IsFaulted)
+                {
+                    GD.PushError($"Ipc: previous server failed: {exception}");
+                }
+            }
+
+            token.ThrowIfCancellationRequested();
+            await AcceptLoopAsync(pipeName, generation, token).ConfigureAwait(false);
+        });
 
         Application.Log.Info($"Ipc: server started on pipe '{pipeName}'.");
         
