@@ -13,6 +13,9 @@
     <ProjectReference Include="..\CoaXis.Ui\CoaXis.Ui.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="samples\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Update="MainForm.cs">
       <SubType>Form</SubType>
     </Compile>

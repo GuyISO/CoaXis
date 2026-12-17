@@ -25,6 +25,38 @@ public partial class ModelPropertySelectedIpcContract
         Check(result != null && !result.Ok && result.ErrorCode == IpcErrorCode.InvalidJson,
             "不正JSONが拒否されない");
 
+        IpcEnvelope verify = IpcEnvelopeBuilder.Create(
+            IpcEventType.ToViewer.VerifyProtocol, "Test", new IpcEmptyPayload());
+        await writer.WriteLineAsync(JsonSerializer.Serialize(verify, IpcJsonOptions.Default));
+        response = await ReadNotification(reader, token);
+        result = response.Payload.Deserialize<IpcResultPayload>(IpcJsonOptions.Default);
+        Check(response.CorrelationId == verify.EventId && response.Version == IpcProtocolVersion.Current
+            && result != null && result.Ok && result.Request == IpcEventType.ToViewer.VerifyProtocol,
+            "プロトコル確認の応答が不正");
+
+        Vector3 originalPosition = Application.Model.Entity.Registry.Get(entityId).Position;
+        IpcEnvelope invalidUpdate = IpcEnvelopeBuilder.Create(
+            IpcEventType.ToViewer.ModifyModelSet,
+            "Test",
+            new ModelSetModificationPayload
+            {
+                Entities = new List<ModelEntityModificationDto>
+                {
+                    new ModelEntityModificationDto { Id = entityId, Position = new[] { 10f, 20f, 30f } }
+                }
+            });
+        foreach (string version in new[] { "1.0.1", "1.1.0", "999.0.0", "", null })
+        {
+            invalidUpdate.Version = version;
+            await writer.WriteLineAsync(JsonSerializer.Serialize(invalidUpdate, IpcJsonOptions.Default));
+            response = await ReadNotification(reader, token);
+            result = response.Payload.Deserialize<IpcResultPayload>(IpcJsonOptions.Default);
+            Check(response.CorrelationId == invalidUpdate.EventId && result != null && !result.Ok
+                && result.ErrorCode == IpcErrorCode.VersionMismatch
+                && Application.Model.Entity.Registry.Get(entityId).Position == originalPosition,
+                "不一致または欠落したバージョンの更新が実行された");
+        }
+
         IpcEnvelope request = IpcEnvelopeBuilder.Create(
             IpcEventType.ToViewer.ReadModelSet,
             "Test",

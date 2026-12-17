@@ -36,7 +36,7 @@ EntityとPropertyの選択が変わると、それぞれ`ModelEntitySelected`ま
 - Entity/PropertyのアイコンはProtocol定義の`IconId`を指定する。使用可能な値は`Annotation`、`AnnotationSet`、`Body`、`Component`、`HybridBody`、`Instance`、`Line`、`Point`、`Product`、`Surface`、`Target`。`IconId`の省略または空欄はアイコンなしを意味し、既定アイコンはない。画像パスでは指定しない。JSONで明示的に`null`を指定した場合は不正値となる。
 - 実体CSV: ヘッダー付き15列、または末尾に`IsPropertyTreeVisible`（`true`/`false`、Viewport上のProperty OverlayTree初期表示）を加えた16列。`Id,ParentId,Type,Name,PositionX,PositionY,PositionZ,RotationX,RotationY,RotationZ,RotationW,Visibility,IsCollapsed,IconId,ScenePath[,IsPropertyTreeVisible]`。15列の場合は`false`として扱う。JSONの`ModelEntityDto`も`IsPropertyTreeVisible`（省略時`false`）を持つ。
 - 属性CSV: ヘッダー付き5列（`Id,ParentId,PropertyType,ValueType,Value`）、または表示設定とパーティクル指定を含む11列（`Id,ParentId,PropertyType,ValueType,Value,Visibility,IconId,ParticleEmitterType,ParticleBehaviorType,ParticleTextureId,ParticleColor`）。11列形式の空欄は既定値（`Inherit`・アイコンなし・発生源`None`・挙動`None`・`Star`・白）として扱う。発生源は`None`/`Point`/`Box`/`Sphere`/`Surface`、挙動は`None`/`Disperse`/`Sparkle`/`Emerge`。発生源と挙動は両方`None`か両方指定する。未指定の場合は空配列を送る。
-- 現行のプロトコルバージョンは`IpcProtocolVersion.Current`を参照する。画像パスを送信するクライアントは`IconId`を使う現行契約に合わせる。
+- 現行のプロトコルバージョンは`IpcProtocolVersion.Current`を参照する。接続時に`VerifyProtocol`で完全一致を確認し、受信した応答・通知も検証する。画像パスを送信するクライアントは`IconId`を使う現行契約に合わせる。
 - 初期`Visibility`をJSONで省略した場合は`Inherit`。明示値は`Inherit`・`Visible`・`Invisible`のみで、`null`・空文字・数値などは不正として要求全体を拒否する。部分更新では`null`は従来どおり変更なしを意味する。
 - 数値はカルチャに依存しない小数点表記とする。CSVは引用符内のカンマと二重引用符を扱う。
 

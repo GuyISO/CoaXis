@@ -11,6 +11,7 @@ public static class IpcPayloadTypeMap
     private static readonly IReadOnlyDictionary<string, Type> PayloadTypes = new Dictionary<string, Type>(StringComparer.Ordinal)
     {
         // ToViewerイベントのpayload型
+        [IpcEventType.ToViewer.VerifyProtocol] = typeof(IpcEmptyPayload),
         [IpcEventType.ToViewer.ReplaceModelSet] = typeof(ModelSetPayload),
         [IpcEventType.ToViewer.ClearModelSet] = typeof(IpcEmptyPayload),
         [IpcEventType.ToViewer.AddModelSet] = typeof(ModelSetPayload),

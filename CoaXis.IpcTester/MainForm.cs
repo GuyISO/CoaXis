@@ -45,6 +45,7 @@ public sealed partial class MainForm : CoaXisForm
         _navigationRail.AddPage("IPC操作", CoaXisUiAssets.IpcIconResourceName, _ipcPage);
         _navigationRail.AddPage("開発中1", CoaXisUiAssets.DevelopmentOneIconResourceName, _developmentOnePage);
         _navigationRail.AddPage("開発中2", CoaXisUiAssets.DevelopmentTwoIconResourceName, _developmentTwoPage);
+        InitializeMotionPage();
         _navigationRail.DesignerTabs = null;
         Controls.Remove(_designerTabs);
         _designerTabs.Dispose();
@@ -80,6 +81,7 @@ public sealed partial class MainForm : CoaXisForm
 
     protected override void OnFormClosed(FormClosedEventArgs e)
     {
+        _motionCancellation?.Cancel();
         Disconnect();
         base.OnFormClosed(e);
     }
@@ -169,21 +171,17 @@ public sealed partial class MainForm : CoaXisForm
         }
     }
 
+    // 実行ファイルと同梱されたsamplesを、実行ファイルからの相対パスで返す。
     private static string FindSamplePath(string fileName)
     {
-        DirectoryInfo directory = new(AppContext.BaseDirectory);
-        while (directory != null)
-        {
-            string candidate = Path.Combine(directory.FullName, "samples", fileName);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
+        string relative = Path.Combine("samples", fileName);
+        return File.Exists(ResolvePath(relative)) ? relative : string.Empty;
+    }
 
-            directory = directory.Parent;
-        }
-
-        return string.Empty;
+    // 相対パスは実行ファイルのフォルダー基準で解決する。
+    private static string ResolvePath(string path)
+    {
+        return string.IsNullOrWhiteSpace(path) ? path : Path.GetFullPath(path.Trim(), AppContext.BaseDirectory);
     }
 
     private void OnMainFormShown(object sender, EventArgs e)
@@ -272,8 +270,8 @@ public sealed partial class MainForm : CoaXisForm
             "ReplaceModelSetを送信中",
             () =>
             {
-                List<ModelEntityDto> entities = ModelFileLoader.LoadEntities(_entityPath.Text);
-                List<ModelPropertyDto> properties = ModelFileLoader.LoadProperties(_propertyPath.Text);
+                List<ModelEntityDto> entities = ModelFileLoader.LoadEntities(ResolvePath(_entityPath.Text));
+                List<ModelPropertyDto> properties = ModelFileLoader.LoadProperties(ResolvePath(_propertyPath.Text));
                 return ModelSetPayload.Create(entities, properties);
             });
     }
@@ -313,7 +311,7 @@ public sealed partial class MainForm : CoaXisForm
                     throw new InvalidDataException("操作テストデータJSONを選択してください。");
                 }
 
-                ModelSetTestData testData = ModelFileLoader.LoadTestData(_testDataPath.Text);
+                ModelSetTestData testData = ModelFileLoader.LoadTestData(ResolvePath(_testDataPath.Text));
                 return option.EventType switch
                 {
                     IpcEventType.ToViewer.AddModelSet => testData.Add,
@@ -410,6 +408,7 @@ public sealed partial class MainForm : CoaXisForm
         }
 
         string detail = notification.EventType;
+        FillTargetIdFromNotification(notification);
         if (notification.Payload.ValueKind == JsonValueKind.Object &&
             notification.EventType == IpcEventType.FromViewer.ModelEntitySelected &&
             notification.Payload.TryGetProperty("entityIds", out JsonElement entityIds) &&

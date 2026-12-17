@@ -17,6 +17,7 @@ public static class IpcCommandDispatcher
 
     private static readonly Dictionary<string, Handler> Handlers = new()
     {
+        [IpcEventType.ToViewer.VerifyProtocol] = HandleVerifyProtocol,
         [IpcEventType.ToViewer.ReplaceModelSet] = HandleReplaceModelSet,
         [IpcEventType.ToViewer.ClearModelSet] = HandleClearModelSet,
         [IpcEventType.ToViewer.AddModelSet] = HandleAddModelSet,
@@ -75,6 +76,12 @@ public static class IpcCommandDispatcher
     #endregion
 
     #region Helpers
+
+    /// <summary>接続先のプロトコルを副作用なく確認する。</summary>
+    private static IpcResultPayload HandleVerifyProtocol(object payload)
+    {
+        return IpcResultPayload.Success(IpcEventType.ToViewer.VerifyProtocol);
+    }
 
     /// <summary>編集可能項目の契約を返す。</summary>
     private static IpcResultPayload HandleReadEditableModelFields(object payload)

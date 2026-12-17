@@ -40,6 +40,7 @@
 | `IpcEventType.ToViewer.ModifyModelSet` | クライアント → Viewer | 既存データを変更 |
 | `IpcEventType.ToViewer.ReadModelSet` | クライアント → Viewer | IDを指定して読み出し |
 | `IpcEventType.ToViewer.ReadEditableModelFields` | クライアント → Viewer | 編集可能項目の一覧を取得 |
+| `IpcEventType.ToViewer.VerifyProtocol` | クライアント → Viewer | 副作用のないプロトコル確認 |
 | `IpcEventType.Common.Result` | Viewer → クライアント | 要求の処理結果 |
 | `IpcEventType.FromViewer.ModelEntitySelected` | Viewer → クライアント | Entity選択の通知 |
 | `IpcEventType.FromViewer.ModelPropertySelected` | Viewer → クライアント | Property選択の通知 |
@@ -47,6 +48,14 @@
 | `IpcEventType.FromViewer.ModelPropertyManipulated` | Viewer → クライアント | PropertyのManipulate操作通知 |
 
 EntityとPropertyの選択通知は、それぞれ選択集合が変更されるたび、選択中の全IDを`payload.entityIds`または`payload.propertyIds`に格納します。全解除時は空配列を送ります。通知は接続中のクライアントにのみ送られ、接続時に現在の選択状態は再送されません。
+
+## バージョンと接続確認
+
+- Viewerとクライアントは、同じ `CoaXis.Protocol.Viewer` の契約を使ってビルドし、組として配布する。`version` はプロトコル全体の識別子であり、要求ごとの番号ではない。
+- `version` は `IpcProtocolVersion.Current` と文字列の完全一致を要求する。Viewerは不一致・欠落の要求を実行せず `VERSION_MISMATCH` を返す。クライアントも、応答と通知のバージョンを処理前に検証し、不一致なら接続を閉じてエラーを表示する。
+- クライアントは接続後、変更要求より先に空payloadの `VerifyProtocol` を送る。バージョンが一致し、対応する成功 `Result` が届いた場合にのみ操作を開始する。未対応・失敗・タイムアウトの場合も操作しない。
+- IPCのイベント、payload、意味や検証条件などの契約を変更するときはバージョンを変更し、双方を再ビルドして一緒に更新する。`Current` は `const` なので、直接参照する既存バイナリへの定数埋め込みにも注意する。
+- 未公開の現在は `1.0.0` を維持する。異なる契約に同じ番号を使った既存ビルドは番号だけでは識別できないため、必ず両方を再ビルドする。バージョン確認はクライアントの実装に依存し、通信相手の認証や改変の防止を保証しない。
 
 ## モデルの一括変更
 

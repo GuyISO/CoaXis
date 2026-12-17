@@ -10,6 +10,9 @@ public static class IpcEventType
     /// </summary>
     public static class ToViewer
     {
+        /// <summary>副作用のないプロトコルバージョン確認要求</summary>
+        public const string VerifyProtocol = "VerifyProtocol";
+
         /// <summary>モデル集合置換要求</summary>
         public const string ReplaceModelSet = "ReplaceModelSet";
 
