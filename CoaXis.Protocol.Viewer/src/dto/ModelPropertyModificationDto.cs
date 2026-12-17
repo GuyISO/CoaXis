@@ -28,4 +28,13 @@ public sealed class ModelPropertyModificationDto
     /// 新しいパーティクルの色。"#RRGGBB" 形式、空文字の場合は既定色へ戻す。
     /// </summary>
     public string ParticleColor { get; init; }
+
+    /// <summary>パーティクルの発生源。nullは変更なし。</summary>
+    public string ParticleEmitterType { get; init; }
+
+    /// <summary>パーティクルの挙動。nullは変更なし。</summary>
+    public string ParticleBehaviorType { get; init; }
+
+    /// <summary>パーティクルのテクスチャID。空文字は無効化、nullは変更なし。</summary>
+    public string ParticleTextureId { get; init; }
 }

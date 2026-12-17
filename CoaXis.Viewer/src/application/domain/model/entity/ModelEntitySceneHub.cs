@@ -16,6 +16,8 @@ public partial class ModelEntitySceneHub : BaseHub
 
 	/// <summary>Sceneロード待ちのキュー。</summary>
 	private readonly Queue<SceneLoadQueueItem> _sceneLoadQueue = new();
+	/// <summary>Entityごとの現在のロード要求。</summary>
+	private readonly Dictionary<Guid, SceneLoadQueueItem> _pendingLoads = new();
 	/// <summary>Sceneロードキューの排他制御用ロック。</summary>
 	private readonly object _sceneLoadQueueLock = new();
 	/// <summary>Sceneロードキューの処理中フラグ。</summary>
@@ -99,6 +101,15 @@ public partial class ModelEntitySceneHub : BaseHub
 	{
 		lock (_sceneLoadQueueLock)
 		{
+			foreach (SceneLoadQueueItem item in _pendingLoads.Values)
+			{
+				item.Cancelled = true;
+				if (!item.IsFinishing)
+				{
+					SceneAssetLoader.ReleaseLoad(item.ScenePath);
+				}
+			}
+			_pendingLoads.Clear();
 			_sceneLoadQueue.Clear();
 			_isSceneLoadQueueRunning = false;
 			_sceneLoadGeneration++;
@@ -122,14 +133,21 @@ public partial class ModelEntitySceneHub : BaseHub
 		var retainedItems = new Queue<SceneLoadQueueItem>();
 		lock (_sceneLoadQueueLock)
 		{
+			foreach (Guid entityId in cancelledIds)
+			{
+				if (_pendingLoads.Remove(entityId, out SceneLoadQueueItem pending))
+				{
+					pending.Cancelled = true;
+					if (!pending.IsFinishing)
+					{
+						SceneAssetLoader.ReleaseLoad(pending.ScenePath);
+					}
+				}
+			}
 			while (_sceneLoadQueue.Count > 0)
 			{
 				SceneLoadQueueItem item = _sceneLoadQueue.Dequeue();
-				if (cancelledIds.Contains(item.ModelEntity.Id))
-				{
-					SceneAssetLoader.ReleaseLoad(item.ModelEntity.ScenePath);
-				}
-				else
+				if (!cancelledIds.Contains(item.ModelEntity.Id))
 				{
 					retainedItems.Enqueue(item);
 				}
@@ -140,6 +158,29 @@ public partial class ModelEntitySceneHub : BaseHub
 				_sceneLoadQueue.Enqueue(retainedItems.Dequeue());
 			}
 		}
+	}
+
+	/// <summary>Entityを維持したままSceneを削除または差し替える。</summary>
+	/// <param name="entity">変更するEntity</param>
+	/// <param name="scenePath">新しいSceneパス。空文字の場合はSceneを削除する</param>
+	public void ChangeScene(ModelEntity entity, string scenePath)
+	{
+		if (entity.ScenePath == scenePath)
+		{
+			return;
+		}
+
+		CancelLoads(new[] { entity.Id });
+		entity.Node.DetachScene();
+		entity.SetScenePath(scenePath);
+		if (entity.Status != ModelStatus.Registered)
+		{
+			entity.ResetLoadState();
+		}
+
+		Application.Model.Property.Load.SyncParticles();
+		PrepareLoads(new[] { entity });
+		StartPendingLoads();
 	}
 
 	#endregion
@@ -157,11 +198,14 @@ public partial class ModelEntitySceneHub : BaseHub
 		}
 
 		// 実ファイルI/Oは直ちに要求し、完了確認だけをフレーム予算内で処理する。
-		SceneAssetLoader.RequestLoad(modelEntity.ScenePath);
+		string scenePath = modelEntity.ScenePath;
+		SceneAssetLoader.RequestLoad(scenePath);
 
 		lock (_sceneLoadQueueLock)
 		{
-			_sceneLoadQueue.Enqueue(new SceneLoadQueueItem(modelEntity, _sceneLoadGeneration));
+			var item = new SceneLoadQueueItem(modelEntity, scenePath, _sceneLoadGeneration);
+			_pendingLoads.Add(modelEntity.Id, item);
+			_sceneLoadQueue.Enqueue(item);
 		}
 	}
 
@@ -192,18 +236,18 @@ public partial class ModelEntitySceneHub : BaseHub
 					nextItem = _sceneLoadQueue.Dequeue();
 				}
 
-				if (nextItem.Generation != generation)
+				if (nextItem.Generation != generation || nextItem.Cancelled)
 				{
 					continue;
 				}
 
 				if (IsActiveEntity(nextItem.ModelEntity))
 				{
-					if (!TryFinishSceneLoad(nextItem.ModelEntity))
+					if (!TryFinishSceneLoad(nextItem))
 					{
 						lock (_sceneLoadQueueLock)
 						{
-							if (generation == _sceneLoadGeneration)
+							if (generation == _sceneLoadGeneration && !nextItem.Cancelled)
 							{
 								_sceneLoadQueue.Enqueue(nextItem);
 							}
@@ -212,7 +256,7 @@ public partial class ModelEntitySceneHub : BaseHub
 				}
 				else
 				{
-					SceneAssetLoader.ReleaseLoad(nextItem.ModelEntity.ScenePath);
+					CancelLoads(new[] { nextItem.ModelEntity.Id });
 				}
 
 				if (stopwatch.ElapsedMilliseconds >= SceneLoadFrameBudgetMs)
@@ -241,18 +285,21 @@ public partial class ModelEntitySceneHub : BaseHub
 	/// <summary>
 	/// Sceneロード完了を判定し、完了していれば状態を更新する。
 	/// </summary>
-	private bool TryFinishSceneLoad(ModelEntity modelEntity)
+	private bool TryFinishSceneLoad(SceneLoadQueueItem item)
 	{
+		ModelEntity modelEntity = item.ModelEntity;
 		try
 		{
 			if (!IsActiveEntity(modelEntity))
 			{
+				CancelLoads(new[] { modelEntity.Id });
 				return true;
 			}
 
 			ModelNode modelNode = modelEntity.Node;
 			if (modelNode == null || !IsInstanceValid(modelNode))
 			{
+				CancelLoads(new[] { modelEntity.Id });
 				return true;
 			}
 
@@ -261,25 +308,63 @@ public partial class ModelEntitySceneHub : BaseHub
 				UpdateModelStatus(modelEntity, ModelStatus.Loading);
 			}
 
-			SceneLoadResult result = SceneAssetLoader.TryFinishLoad(modelNode, modelEntity.ScenePath);
+			if (item.Cancelled)
+			{
+				return true;
+			}
+
+			item.IsFinishing = true;
+			SceneLoadResult result;
+			try
+			{
+				result = SceneAssetLoader.TryFinishLoad(modelNode, item.ScenePath);
+			}
+			finally
+			{
+				item.IsFinishing = false;
+			}
+			if (item.Cancelled)
+			{
+				if (result == SceneLoadResult.InProgress)
+				{
+					SceneAssetLoader.ReleaseLoad(item.ScenePath);
+				}
+				return true;
+			}
 			if (result == SceneLoadResult.InProgress)
 			{
 				return false;
 			}
 
+			lock (_sceneLoadQueueLock)
+			{
+				if (_pendingLoads.TryGetValue(modelEntity.Id, out SceneLoadQueueItem current) && ReferenceEquals(current, item))
+				{
+					_pendingLoads.Remove(modelEntity.Id);
+				}
+			}
 			if (!IsActiveEntity(modelEntity))
 			{
 				return true;
 			}
-
 			bool sceneLoaded = result == SceneLoadResult.Loaded;
 			UpdateModelStatus(modelEntity, sceneLoaded ? ModelStatus.Loaded : ModelStatus.LoadFailed);
 			return true;
 		}
 		catch (Exception exception)
 		{
-			UpdateModelStatus(modelEntity, ModelStatus.LoadFailed);
-			Application.Log.Error($"ModelEntitySceneHub: failed to load model assets for entityId='{modelEntity.Id}', scene='{modelEntity.ScenePath}'. {exception}");
+			lock (_sceneLoadQueueLock)
+			{
+				if (_pendingLoads.TryGetValue(modelEntity.Id, out SceneLoadQueueItem current) && ReferenceEquals(current, item))
+				{
+					_pendingLoads.Remove(modelEntity.Id);
+				}
+			}
+			if (!item.Cancelled && IsActiveEntity(modelEntity) && modelEntity.Status == ModelStatus.Loading)
+			{
+				UpdateModelStatus(modelEntity, ModelStatus.LoadFailed);
+			}
+			Application.Log.Error($"ModelEntitySceneHub: failed to load model assets for entityId='{modelEntity.Id}', scene='{item.ScenePath}'. {exception}");
 			return true;
 		}
 	}
@@ -328,13 +413,20 @@ public partial class ModelEntitySceneHub : BaseHub
 	/// </summary>
 	private sealed class SceneLoadQueueItem
 	{
-		public SceneLoadQueueItem(ModelEntity modelEntity, long generation)
+		public SceneLoadQueueItem(ModelEntity modelEntity, string scenePath, long generation)
 		{
 			ModelEntity = modelEntity;
+			ScenePath = scenePath;
 			Generation = generation;
 		}
 
 		public ModelEntity ModelEntity { get; }
+		/// <summary>要求時点のSceneパス。</summary>
+		public string ScenePath { get; }
+		/// <summary>要求が取り消されたかどうか。</summary>
+		public bool Cancelled { get; set; }
+		/// <summary>ロード完了処理を実行中かどうか。</summary>
+		public bool IsFinishing { get; set; }
 
 		public long Generation { get; }
 	}

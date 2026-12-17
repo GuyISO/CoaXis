@@ -67,6 +67,11 @@ public static class ModelEntityMapper
 			throw new ArgumentException("ModelEntityModificationDto.Id must not be empty.", nameof(dto));
 		}
 
+		if (dto.ScenePath != null && dto.ScenePath.Length > 0 && string.IsNullOrWhiteSpace(dto.ScenePath))
+		{
+			throw new ArgumentException("ScenePath must be empty or a non-blank path.", nameof(dto));
+		}
+
 		return new ModelEntityModification
 		{
 			Id = dto.Id,
@@ -74,7 +79,8 @@ public static class ModelEntityMapper
 			Rotation = dto.Rotation == null ? null : ConvertRotation(dto.Id, dto.Rotation),
 			Visibility = dto.Visibility == null ? null : ModelVisibilityResolver.ParseStrict(dto.Visibility),
 			IsCollapsed = dto.IsCollapsed,
-			IsPropertyTreeVisible = dto.IsPropertyTreeVisible
+			IsPropertyTreeVisible = dto.IsPropertyTreeVisible,
+			ScenePath = dto.ScenePath
 		};
 	}
 

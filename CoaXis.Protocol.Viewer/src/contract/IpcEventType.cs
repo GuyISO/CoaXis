@@ -28,6 +28,9 @@ public static class IpcEventType
         /// <summary>モデル実体と属性のID指定読み出し要求。応答のResultにDTOを含める</summary>
         public const string ReadModelSet = "ReadModelSet";
 
+        /// <summary>編集可能なモデル項目の一覧要求</summary>
+        public const string ReadEditableModelFields = "ReadEditableModelFields";
+
     }
 
     /// <summary>

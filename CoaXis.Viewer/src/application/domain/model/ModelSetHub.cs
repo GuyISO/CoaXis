@@ -177,6 +177,12 @@ public partial class ModelSetHub : BaseHub
         {
             ModelProperty property = Application.Model.Property.Registry.Get(modification.Id)
                 ?? throw new KeyNotFoundException($"Model target '{modification.Id}' was not found.");
+            ModelParticleEmitterType emitter = modification.ParticleEmitterType ?? property.ParticleEmitterType;
+            ModelParticleBehaviorType behavior = modification.ParticleBehaviorType ?? property.ParticleBehaviorType;
+            if ((emitter == ModelParticleEmitterType.None) != (behavior == ModelParticleBehaviorType.None))
+            {
+                throw new ArgumentException($"ModelProperty '{property.Id}' must specify both emitter and behavior, or neither.");
+            }
             properties.Add((property, modification));
         }
 
@@ -392,6 +398,11 @@ public partial class ModelSetHub : BaseHub
         {
             entity.IsPropertyTreeVisible = modification.IsPropertyTreeVisible.Value;
         }
+
+        if (modification.ScenePath != null)
+        {
+            Application.Model.Entity.Scene.ChangeScene(entity, modification.ScenePath);
+        }
     }
 
     /// <summary>
@@ -412,6 +423,16 @@ public partial class ModelSetHub : BaseHub
         if (modification.ChangesParticleColor)
         {
             property.SetParticleColor(modification.ParticleColor);
+        }
+
+        if (modification.ParticleEmitterType.HasValue ||
+            modification.ParticleBehaviorType.HasValue ||
+            modification.ParticleTextureId != null)
+        {
+            property.SetParticleConfiguration(
+                modification.ParticleEmitterType ?? property.ParticleEmitterType,
+                modification.ParticleBehaviorType ?? property.ParticleBehaviorType,
+                modification.ParticleTextureId ?? property.ParticleTextureId);
         }
     }
 

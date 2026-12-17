@@ -51,6 +51,48 @@ public partial class ModelPropertySelectedIpcContract
             && readResult.ModelSet.Properties.Single().Id == firstId,
             "ReadModelSetの応答が不正");
 
+        request = IpcEnvelopeBuilder.Create(IpcEventType.ToViewer.ReadEditableModelFields, "Test", new IpcEmptyPayload());
+        await writer.WriteLineAsync(JsonSerializer.Serialize(request, IpcJsonOptions.Default));
+        response = await ReadNotification(reader, token);
+        var fieldsResult = response.Payload.Deserialize<ReadEditableModelFieldsResultPayload>(IpcJsonOptions.Default);
+        Check(response.EventType == IpcEventType.Common.Result && response.CorrelationId == request.EventId
+            && fieldsResult != null && fieldsResult.Ok && fieldsResult.Fields.Count == 12
+            && fieldsResult.Fields.Any(field => field.Target == "entity" && field.Name == "scenePath")
+            && fieldsResult.Fields.Any(field => field.Target == "property" && field.Name == "particleEmitterType"),
+            "編集可能項目一覧のIPC応答が不正");
+        var expectedFields = typeof(ModelEntityModificationDto).GetProperties()
+            .Where(property => property.Name != "Id")
+            .Select(property => "entity:" + JsonNamingPolicy.CamelCase.ConvertName(property.Name))
+            .Concat(typeof(ModelPropertyModificationDto).GetProperties()
+                .Where(property => property.Name != "Id")
+                .Select(property => "property:" + JsonNamingPolicy.CamelCase.ConvertName(property.Name)))
+            .ToHashSet();
+        Check(fieldsResult.Fields.Select(field => field.Target + ":" + field.Name).ToHashSet().SetEquals(expectedFields)
+            && fieldsResult.Fields.All(field => !string.IsNullOrEmpty(field.Type) && !string.IsNullOrEmpty(field.Description))
+            && !string.IsNullOrEmpty(fieldsResult.NullBehavior), "編集可能項目一覧とDTOの項目が一致しない");
+
+        request = IpcEnvelopeBuilder.Create(
+            IpcEventType.ToViewer.ModifyModelSet,
+            "Test",
+            new ModelSetModificationPayload
+            {
+                Entities = new List<ModelEntityModificationDto>
+                {
+                    new ModelEntityModificationDto { Id = entityId, ScenePath = ViewerConstants.PointScenePath, Position = new[] { 10f, 20f, 30f } }
+                },
+                Properties = new List<ModelPropertyModificationDto>
+                {
+                    new ModelPropertyModificationDto { Id = firstId, ParticleEmitterType = "Point", ParticleBehaviorType = "Sparkle", ParticleTextureId = "Star" }
+                }
+            });
+        await writer.WriteLineAsync(JsonSerializer.Serialize(request, IpcJsonOptions.Default));
+        response = await ReadNotification(reader, token);
+        result = response.Payload.Deserialize<IpcResultPayload>(IpcJsonOptions.Default);
+        Check(response.CorrelationId == request.EventId && result != null && result.Ok
+            && Application.Model.Entity.Registry.Get(entityId).ScenePath == ViewerConstants.PointScenePath
+            && Application.Model.Property.Registry.Get(firstId).ParticleTextureId == "Star",
+            "EntityとPropertyの一括変更がIPCで反映されない");
+
         request = IpcEnvelopeBuilder.Create(IpcEventType.ToViewer.ClearModelSet, "Test", new IpcEmptyPayload());
         Application.Ipc.SetProcess(false);
         try

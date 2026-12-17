@@ -356,7 +356,7 @@ public sealed partial class MainForm
         _requestTypeLabel.Name = "_requestTypeLabel";
         _requestTypeLabel.Text = "要求";
         _requestType.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-        _requestType.DesignerPreviewItems = "ClearModelSet（全消去）\r\nAddModelSet（追加）\r\nRemoveModelSet（部分削除）\r\nModifyModelSet（部分変更）\r\nReadModelSet（ID指定読み出し）";
+        _requestType.DesignerPreviewItems = "ClearModelSet（全消去）\r\nAddModelSet（追加）\r\nRemoveModelSet（部分削除）\r\nModifyModelSet（部分変更）\r\nReadModelSet（ID指定読み出し）\r\nReadEditableModelFields（編集可能項目）";
         _requestType.Margin = new System.Windows.Forms.Padding(0, 4, 0, 4);
         _requestType.Name = "_requestType";
         _requestType.Size = new System.Drawing.Size(260, 23);

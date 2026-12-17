@@ -8,6 +8,9 @@ using System.Linq;
 /// </summary>
 public partial class ModelNode : Node3D
 {
+    /// <summary>ロード済みSceneのルート。Node3D以外の場合も保持する。</summary>
+    private Node _sceneInstance;
+
     #region Properties
 
     /// <summary>
@@ -88,8 +91,33 @@ public partial class ModelNode : Node3D
     /// <param name="instance">インスタンス化済みのシーンルート</param>
     public void AttachScene(Node instance)
     {
-        AddChild(instance);
+        _sceneInstance = instance;
         SceneRoot = instance as Node3D;
+        _surfacePointTexture = null;
+        _surfacePointCount = 0;
+        AddChild(instance);
+    }
+
+    /// <summary>ロード済みSceneだけを取り外す。</summary>
+    public void DetachScene()
+    {
+        _pulseTween?.Kill();
+        _spinTween?.Kill();
+        _pulseTween = null;
+        _spinTween = null;
+        if (_sceneInstance != null && IsInstanceValid(_sceneInstance))
+        {
+            _sceneInstance.GetParent()?.RemoveChild(_sceneInstance);
+            _sceneInstance.QueueFree();
+        }
+        if (_pivot != null && IsInstanceValid(_pivot))
+        {
+            RemoveChild(_pivot);
+            _pivot.QueueFree();
+        }
+        _sceneInstance = null;
+        _pivot = null;
+        SceneRoot = null;
         _surfacePointTexture = null;
         _surfacePointCount = 0;
     }

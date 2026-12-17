@@ -5,6 +5,9 @@ ModelProertyTreeは、Containerの中に配置する形で使用する
 
 Particleなどのアセット、アイコン整理
 
+カメラ状態のレジストリ追加とId管理化、ModelEntity,ModelPropertyに続く外部とのIPC連携を実装する
+ModelEntity、ModelProperty、カメラ状態をひとまとめにしたCaptureみたいな概念の導入、それを保存・復元できるようにする
+
 ## 3D表示関係
 コマンド化、IPC化進める
 

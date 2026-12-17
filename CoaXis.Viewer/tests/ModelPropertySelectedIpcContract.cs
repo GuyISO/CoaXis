@@ -71,6 +71,7 @@ public partial class ModelPropertySelectedIpcContract : Node
             NewLine = "\n"
         };
         await CheckRequests(reader, writer, entityId, firstId, timeout.Token);
+        await CheckSceneModifications(entityId, timeout.Token);
 
         var property = Application.Model.Property.Selection;
         property.Set(firstId);
@@ -129,6 +130,67 @@ public partial class ModelPropertySelectedIpcContract : Node
 
         Application.Ipc.StopPipeServer();
         Application.Model.ModelSet.Clear();
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+    }
+
+    private async Task CheckSceneModifications(Guid entityId, CancellationToken token)
+    {
+        ModelEntity entity = Application.Model.Entity.Registry.Get(entityId);
+        void SetScene(string path) => Application.Model.ModelSet.Modify(
+            new[] { new ModelEntityModificationDto { Id = entityId, ScenePath = path } },
+            Array.Empty<ModelPropertyModificationDto>());
+
+        SetScene(ViewerConstants.PointScenePath);
+        while (entity.Status == ModelStatus.Loading || entity.Status == ModelStatus.Registered)
+        {
+            token.ThrowIfCancellationRequested();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        Check(entity.Status == ModelStatus.Loaded && entity.Node.SceneRoot != null
+            && entity.Node.SceneRoot.Name == "Point", "Scene差し替えのロードに失敗した");
+        Node3D point = entity.Node.SceneRoot;
+        SetScene(ViewerConstants.PointScenePath);
+        Check(ReferenceEquals(point, entity.Node.SceneRoot), "同一パスの指定でSceneが再生成された");
+
+        bool cancelledDuringLoading = false;
+        void CancelOnLoading(string changedId)
+        {
+            if (changedId == entityId.ToString() && entity.Status == ModelStatus.Loading)
+            {
+                cancelledDuringLoading = true;
+                SetScene("");
+            }
+        }
+        Application.Model.Entity.State.StatusNotified += CancelOnLoading;
+        try
+        {
+            SetScene(ViewerConstants.VectorScenePath);
+        }
+        finally
+        {
+            Application.Model.Entity.State.StatusNotified -= CancelOnLoading;
+        }
+        await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        Check(cancelledDuringLoading && entity.ScenePath == "" && entity.Status == ModelStatus.Loaded
+            && entity.Node.SceneRoot == null, "ロード中のScene削除が取り消されるか古いSceneが反映された");
+
+        SetScene(ViewerConstants.VectorScenePath);
+        while (entity.Status == ModelStatus.Loading || entity.Status == ModelStatus.Registered)
+        {
+            token.ThrowIfCancellationRequested();
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+        Check(entity.Status == ModelStatus.Loaded && entity.Node.SceneRoot != null
+            && entity.Node.SceneRoot.Name == "Vector", "取消し後の別Sceneロードに失敗した");
+
+        const string missingPath = "res://missing-scene-for-contract-test.scn";
+        SetScene(missingPath);
+        Check(entity.Status == ModelStatus.LoadFailed && entity.Node.SceneRoot == null,
+            "存在しないSceneへの差し替え失敗時に旧Sceneが残った");
+        SetScene(missingPath);
+        Check(entity.Status == ModelStatus.LoadFailed, "失敗済みの同一パスを再指定してロードが再実行された");
+        SetScene("");
     }
 
     private static async Task ExpectProperty(StreamReader reader, CancellationToken token, params Guid[] expected)

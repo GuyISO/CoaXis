@@ -157,6 +157,10 @@ public partial class ModelEntityVisualHub : BaseHub
 		}
 
 		ApplyModelTransparency(modelNode);
+		if (Application.Model.Entity.Selection.Contains(parsedEntityId))
+		{
+			HighLightModel(modelNode);
+		}
 	}
 
 	/// <summary>

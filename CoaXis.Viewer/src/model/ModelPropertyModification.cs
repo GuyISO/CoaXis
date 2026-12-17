@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using CoaXis.Protocol.Viewer;
 
 /// <summary>
 /// 検証済みのModelProperty部分更新。null の項目は変更しない。
@@ -20,4 +21,13 @@ public sealed class ModelPropertyModification
 
     /// <summary>パーティクル色。ChangesParticleColor が true で null の場合は既定色へ戻す</summary>
     public Color? ParticleColor { get; init; }
+
+    /// <summary>新しいパーティクル発生源。</summary>
+    public ModelParticleEmitterType? ParticleEmitterType { get; init; }
+
+    /// <summary>新しいパーティクル挙動。</summary>
+    public ModelParticleBehaviorType? ParticleBehaviorType { get; init; }
+
+    /// <summary>新しいパーティクルテクスチャID。nullは変更なし。</summary>
+    public string ParticleTextureId { get; init; }
 }

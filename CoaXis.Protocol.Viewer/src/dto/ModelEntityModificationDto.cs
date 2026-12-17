@@ -38,4 +38,7 @@ public sealed class ModelEntityModificationDto
     /// Viewport上にPropertyのOverlayTreeを表示するかどうか。
     /// </summary>
     public bool? IsPropertyTreeVisible { get; init; }
+
+    /// <summary>新しいSceneパス。空文字はSceneの削除、nullは変更なし。</summary>
+    public string ScenePath { get; init; }
 }

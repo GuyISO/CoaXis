@@ -17,6 +17,7 @@ public static class IpcPayloadTypeMap
         [IpcEventType.ToViewer.RemoveModelSet] = typeof(ModelSetIdsPayload),
         [IpcEventType.ToViewer.ModifyModelSet] = typeof(ModelSetModificationPayload),
         [IpcEventType.ToViewer.ReadModelSet] = typeof(ModelSetIdsPayload),
+        [IpcEventType.ToViewer.ReadEditableModelFields] = typeof(IpcEmptyPayload),
         // FromViewerイベントのpayload型
         [IpcEventType.FromViewer.ModelEntitySelected] = typeof(ModelEntitySelectedPayload),
         [IpcEventType.FromViewer.ModelPropertySelected] = typeof(ModelPropertySelectedPayload),

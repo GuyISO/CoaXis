@@ -32,7 +32,8 @@ public sealed partial class MainForm : CoaXisForm
             new RequestOption(IpcEventType.ToViewer.AddModelSet, "AddModelSet（追加）"),
             new RequestOption(IpcEventType.ToViewer.RemoveModelSet, "RemoveModelSet（部分削除）"),
             new RequestOption(IpcEventType.ToViewer.ModifyModelSet, "ModifyModelSet（部分変更）"),
-            new RequestOption(IpcEventType.ToViewer.ReadModelSet, "ReadModelSet（ID指定読み出し）")
+            new RequestOption(IpcEventType.ToViewer.ReadModelSet, "ReadModelSet（ID指定読み出し）"),
+            new RequestOption(IpcEventType.ToViewer.ReadEditableModelFields, "ReadEditableModelFields（編集可能項目）")
         });
         _requestType.SelectedIndex = 0;
         _demoGrid.Rows.Add("名前", "CoaXis");
@@ -301,7 +302,8 @@ public sealed partial class MainForm : CoaXisForm
             $"{option.EventType}を送信中",
             () =>
             {
-                if (option.EventType == IpcEventType.ToViewer.ClearModelSet)
+                if (option.EventType == IpcEventType.ToViewer.ClearModelSet ||
+                    option.EventType == IpcEventType.ToViewer.ReadEditableModelFields)
                 {
                     return new IpcEmptyPayload();
                 }

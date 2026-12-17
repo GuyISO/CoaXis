@@ -22,7 +22,8 @@ public static class IpcCommandDispatcher
         [IpcEventType.ToViewer.AddModelSet] = HandleAddModelSet,
         [IpcEventType.ToViewer.RemoveModelSet] = HandleRemoveModelSet,
         [IpcEventType.ToViewer.ModifyModelSet] = HandleModifyModelSet,
-        [IpcEventType.ToViewer.ReadModelSet] = HandleReadModelSet
+        [IpcEventType.ToViewer.ReadModelSet] = HandleReadModelSet,
+        [IpcEventType.ToViewer.ReadEditableModelFields] = HandleReadEditableModelFields
     };
 
     #endregion
@@ -74,6 +75,32 @@ public static class IpcCommandDispatcher
     #endregion
 
     #region Helpers
+
+    /// <summary>編集可能項目の契約を返す。</summary>
+    private static IpcResultPayload HandleReadEditableModelFields(object payload)
+    {
+        return new ReadEditableModelFieldsResultPayload
+        {
+            Ok = true,
+            Request = IpcEventType.ToViewer.ReadEditableModelFields,
+            ErrorCode = IpcErrorCode.None,
+            Fields = new[]
+            {
+                new EditableModelField { Target = "entity", Name = "position", Type = "number[3]", Description = "CATIA座標系、mm、親に対するローカル位置。有限値。" },
+                new EditableModelField { Target = "entity", Name = "rotation", Type = "number[4]", Description = "CATIA座標系、x/y/z/wの非ゼロクォータニオン。有限値。" },
+                new EditableModelField { Target = "entity", Name = "visibility", Type = "string", Description = "Inherit / Visible / Invisible" },
+                new EditableModelField { Target = "entity", Name = "isCollapsed", Type = "boolean", Description = "ツリーの折りたたみ状態。" },
+                new EditableModelField { Target = "entity", Name = "isPropertyTreeVisible", Type = "boolean", Description = "Property OverlayTreeの表示状態。" },
+                new EditableModelField { Target = "entity", Name = "scenePath", Type = "string", Description = "Sceneのパス。空文字はSceneインスタンスを削除。" },
+                new EditableModelField { Target = "property", Name = "value", Type = "string", Description = "文字列化された値。" },
+                new EditableModelField { Target = "property", Name = "visibility", Type = "string", Description = "Inherit / Visible / Invisible" },
+                new EditableModelField { Target = "property", Name = "particleColor", Type = "string", Description = "#RRGGBB。空文字は既定色。" },
+                new EditableModelField { Target = "property", Name = "particleEmitterType", Type = "string", Description = "None / Point / Box / Sphere / Surface。挙動と両方Noneまたは両方指定。" },
+                new EditableModelField { Target = "property", Name = "particleBehaviorType", Type = "string", Description = "None / Disperse / Sparkle / Emerge。発生源と両方Noneまたは両方指定。" },
+                new EditableModelField { Target = "property", Name = "particleTextureId", Type = "string", Description = "Star / Kira。空文字はパーティクルを表示しない。" }
+            }
+        };
+    }
 
     /// <summary>
     /// ReplaceModelSet: payloadに含まれるモデル実体と属性で現在の集合を置換する

@@ -83,13 +83,42 @@ public static partial class ModelPropertyMapper
             throw new ArgumentException("ModelPropertyModificationDto.Id must not be empty.", nameof(dto));
         }
 
+        ModelParticleEmitterType? emitter = null;
+        if (dto.ParticleEmitterType != null)
+        {
+            if (!TryParseEnumName(dto.ParticleEmitterType, out ModelParticleEmitterType parsedEmitter))
+            {
+                throw new ArgumentException($"Invalid ParticleEmitterType '{dto.ParticleEmitterType}'.", nameof(dto));
+            }
+            emitter = parsedEmitter;
+        }
+
+        ModelParticleBehaviorType? behavior = null;
+        if (dto.ParticleBehaviorType != null)
+        {
+            if (!TryParseEnumName(dto.ParticleBehaviorType, out ModelParticleBehaviorType parsedBehavior))
+            {
+                throw new ArgumentException($"Invalid ParticleBehaviorType '{dto.ParticleBehaviorType}'.", nameof(dto));
+            }
+            behavior = parsedBehavior;
+        }
+
+        string textureId = dto.ParticleTextureId?.Trim();
+        if (textureId != null && textureId.Length > 0 && !ModelParticleTextureId.IsValid(textureId))
+        {
+            throw new ArgumentException($"Invalid ParticleTextureId '{dto.ParticleTextureId}'.", nameof(dto));
+        }
+
         return new ModelPropertyModification
         {
             Id = dto.Id,
             Value = dto.Value,
             Visibility = dto.Visibility == null ? null : ModelVisibilityResolver.ParseStrict(dto.Visibility),
             ChangesParticleColor = dto.ParticleColor != null,
-            ParticleColor = dto.ParticleColor == null ? null : ParseParticleColorText(dto.Id, dto.ParticleColor)
+            ParticleColor = dto.ParticleColor == null ? null : ParseParticleColorText(dto.Id, dto.ParticleColor),
+            ParticleEmitterType = emitter,
+            ParticleBehaviorType = behavior,
+            ParticleTextureId = textureId
         };
     }
 

@@ -91,17 +91,17 @@ public class ModelProperty
     /// <summary>
     /// 3D Viewer 上のパーティクル発生源
     /// </summary>
-    public ModelParticleEmitterType ParticleEmitterType { get; }
+    public ModelParticleEmitterType ParticleEmitterType { get; private set; }
 
     /// <summary>
     /// 3D Viewer 上のパーティクル挙動
     /// </summary>
-    public ModelParticleBehaviorType ParticleBehaviorType { get; }
+    public ModelParticleBehaviorType ParticleBehaviorType { get; private set; }
 
     /// <summary>
     /// パーティクルのテクスチャID、空の場合はパーティクルを表示しない
     /// </summary>
-    public string ParticleTextureId { get; }
+    public string ParticleTextureId { get; private set; }
 
     /// <summary>
     /// 発生源・挙動・テクスチャがすべて指定され、パーティクルを表示できるか
@@ -265,6 +265,32 @@ public class ModelProperty
 
         _particleColor = color;
         ParticleNode?.ApplyColor(color);
+    }
+
+    /// <summary>パーティクル設定を更新し、描画ノードを再同期する。</summary>
+    /// <param name="emitter">パーティクル発生源</param>
+    /// <param name="behavior">パーティクル挙動</param>
+    /// <param name="textureId">パーティクルテクスチャID</param>
+    public void SetParticleConfiguration(
+        ModelParticleEmitterType emitter, ModelParticleBehaviorType behavior, string textureId)
+    {
+        if (!Enum.IsDefined(emitter) || !Enum.IsDefined(behavior) ||
+            (emitter == ModelParticleEmitterType.None) != (behavior == ModelParticleBehaviorType.None) ||
+            textureId == null || (textureId.Length > 0 && !ModelParticleTextureId.IsValid(textureId)))
+        {
+            throw new ArgumentException("Invalid particle configuration.");
+        }
+
+        if (ParticleEmitterType == emitter && ParticleBehaviorType == behavior && ParticleTextureId == textureId)
+        {
+            return;
+        }
+
+        DetachParticle();
+        ParticleEmitterType = emitter;
+        ParticleBehaviorType = behavior;
+        ParticleTextureId = textureId;
+        Application.Model.Property.Load.SyncParticles();
     }
 
     /// <summary>

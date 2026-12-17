@@ -138,7 +138,7 @@ public class ModelEntity
     public string IconId { get; }
 
     /// <summary>読み込み対象シーンのパス</summary>
-    public string ScenePath { get; }
+    public string ScenePath { get; private set; }
 
     /// <summary>ModelEntityの現在状態を取得する。</summary>
     public ModelStatus Status => _status;
@@ -292,6 +292,12 @@ public class ModelEntity
             ModelStatus.Loading,
             ModelStatus.Loaded,
             ModelStatus.LoadFailed);
+    }
+
+    /// <summary>登録済みEntityのSceneパスを更新する。</summary>
+    internal void SetScenePath(string scenePath)
+    {
+        ScenePath = scenePath ?? throw new ArgumentNullException(nameof(scenePath));
     }
 
     /// <summary>

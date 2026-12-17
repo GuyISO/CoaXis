@@ -23,4 +23,7 @@ public sealed class ModelEntityModification
 
     /// <summary>新しいOverlayTree表示状態</summary>
     public bool? IsPropertyTreeVisible { get; init; }
+
+    /// <summary>新しいSceneパス。nullは変更なし。</summary>
+    public string ScenePath { get; init; }
 }

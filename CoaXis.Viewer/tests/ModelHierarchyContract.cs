@@ -92,6 +92,7 @@ public partial class ModelHierarchyContract : Node
         CheckReadAndRemoveIds(parentId, childId, propertyId, childPropertyId);
         CheckVisibilityRoundTrip();
         CheckParticleColorMapping();
+        CheckEditableModifications(parentId, childId, propertyId);
 
         Application.Model.ModelSet.Remove(new[] { parentId }, Array.Empty<Guid>());
         Check(Application.Model.Entity.Registry.Get(parentId) == null
@@ -113,6 +114,56 @@ public partial class ModelHierarchyContract : Node
         entity.MarkDisposed();
         Check(entity.Status == ModelStatus.Disposed, "再ロード後にEntityが破棄状態へ遷移しない");
         ExpectInvalidTransition(entity.BeginLoading);
+    }
+
+    private static void CheckEditableModifications(Guid parentId, Guid childId, Guid propertyId)
+    {
+        ModelEntity parent = Application.Model.Entity.Registry.Get(parentId);
+        ModelEntity child = Application.Model.Entity.Registry.Get(childId);
+        ModelProperty property = Application.Model.Property.Registry.Get(propertyId);
+        Vector3 originalPosition = parent.Position;
+        Vector3 originalChildPosition = child.Position;
+        parent.SetScenePath("res://old.scn");
+        var oldScene = new Node();
+        parent.Node.AttachScene(oldScene);
+
+        ExpectInvalid(() => Application.Model.ModelSet.Modify(
+            new[]
+            {
+                new ModelEntityModificationDto { Id = parentId, ScenePath = "", Position = new[] { 10f, 20f, 30f } },
+                new ModelEntityModificationDto { Id = childId, Position = new[] { 40f, 50f, 60f } }
+            },
+            new[] { new ModelPropertyModificationDto { Id = propertyId, ParticleEmitterType = "Point" } }));
+        Check(parent.ScenePath == "res://old.scn" && parent.Position == originalPosition && child.Position == originalChildPosition
+            && oldScene.GetParent() == parent.Node,
+            "不正なパーティクル設定によりSceneまたは位置が変更された");
+
+        Application.Model.ModelSet.Modify(
+            new[]
+            {
+                new ModelEntityModificationDto { Id = parentId, ScenePath = "", Position = new[] { 10f, 20f, 30f } },
+                new ModelEntityModificationDto { Id = childId, Position = new[] { 40f, 50f, 60f } }
+            },
+            new[] { new ModelPropertyModificationDto
+            {
+                Id = propertyId, ParticleEmitterType = "Point", ParticleBehaviorType = "Sparkle", ParticleTextureId = "Star"
+            } });
+        ModelSetPayload read = Application.Model.ModelSet.Read(new[] { parentId, childId }, new[] { propertyId });
+        Check(parent.ScenePath == "" && oldScene.GetParent() == null && parent.Node.SceneRoot == null
+            && ReferenceEquals(child.Parent, parent) && ReferenceEquals(child.Node.GetParent(), parent.Node)
+            && ReferenceEquals(Application.Model.Property.Registry.Get(propertyId), property)
+            && Math.Abs(read.Entities[0].Position[0] - 10f) < 0.001f && read.Entities[0].ScenePath == ""
+            && Math.Abs(read.Entities[1].Position[0] - 40f) < 0.001f
+            && read.Properties[0].ParticleEmitterType == "Point"
+            && read.Properties[0].ParticleBehaviorType == "Sparkle"
+            && read.Properties[0].ParticleTextureId == "Star",
+            "Scene削除または一括変更の読み出しが不正");
+
+        Application.Model.ModelSet.Modify(
+            Array.Empty<ModelEntityModificationDto>(),
+            new[] { new ModelPropertyModificationDto { Id = propertyId, ParticleTextureId = "" } });
+        Check(!property.IsParticleEnabled && property.ParticleNode == null,
+            "空テクスチャによるパーティクル無効化が反映されない");
     }
 
     private static void CheckAdditions(Guid parentId, Guid childId, Guid propertyId, Guid childPropertyId)
