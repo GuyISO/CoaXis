@@ -9,7 +9,7 @@ public partial class ViewportCameraTweenContract : Node
     public async void Run()
     {
         var camera = Application.Viewport.Camera;
-        var settings = Application.Setting.Current.Camera;
+        var settings = Application.Settings.Current.Camera;
         float duration = settings.TweenDuration;
         Vector3 position = camera.Position;
         Quaternion rotation = camera.Rotation;

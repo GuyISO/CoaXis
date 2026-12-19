@@ -114,13 +114,13 @@ public partial class UiThemeHub : BaseHub
 			_themes.Add(themeResource.Key, LoadTheme(themeResource.Value));
 		}
 
-		string themeId = Application.Setting.Current.Ui.ThemeId;
+		string themeId = Application.Settings.Current.Ui.ThemeId;
 		if (!_themes.ContainsKey(themeId))
 		{
 			Application.Log.Warn(
 				$"Settings: unknown theme identifier '{themeId}'. Falling back to '{UiSettings.DefaultThemeId}'.");
 			themeId = UiSettings.DefaultThemeId;
-			Application.Setting.SetTheme(themeId);
+			Application.Settings.SetTheme(themeId);
 		}
 
 		ApplyTheme(themeId);
@@ -153,7 +153,7 @@ public partial class UiThemeHub : BaseHub
 			throw new ArgumentException($"Unknown theme identifier: '{themeId}'.", nameof(themeId));
 		}
 
-		bool saved = Application.Setting.SetTheme(themeId);
+		bool saved = Application.Settings.SetTheme(themeId);
 		ApplyTheme(themeId);
 		return saved;
 	}

@@ -65,7 +65,7 @@ public partial class EnvironmentController : WorldEnvironment
 		}
 
 		env.BackgroundColor = Application.Ui.Theme.EnvironmentBackgroundColor;
-		env.GlowEnabled = Application.Setting.Current.Environment.GlowEnabled;
+		env.GlowEnabled = Application.Settings.Current.Environment.GlowEnabled;
 	}
 
 	#endregion

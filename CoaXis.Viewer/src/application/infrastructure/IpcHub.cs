@@ -69,7 +69,7 @@ public partial class IpcHub : BaseHub
     public bool IsClientConnected => _isClientConnected;
 
     /// <summary>稼働中または最後に起動したパイプの名前を取得する。</summary>
-    public string PipeName => _pipeName ?? Application.Setting.Current.Ipc.PipeName;
+    public string PipeName => _pipeName ?? Application.Settings.Current.Ipc.PipeName;
 
     /// <summary>送受信履歴を古い順に取得する。</summary>
     public HistoryEntry[] History => _history.ToArray();
@@ -114,7 +114,7 @@ public partial class IpcHub : BaseHub
 
     public override void _Ready()
     {
-        IpcSettings settings = Application.Setting.Current.Ipc;
+        IpcSettings settings = Application.Settings.Current.Ipc;
         if (settings.StartPipeServerOnReady)
         {
             StartPipeServer(settings.PipeName);

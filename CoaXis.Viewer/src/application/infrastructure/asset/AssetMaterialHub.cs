@@ -65,7 +65,7 @@ public partial class AssetMaterialHub : BaseHub
             _selectedMaterial = GD.Load<Material>(SelectedMaterialPath);
             if (_selectedMaterial == null)
             {
-                Application.Log.Warn($"AssetService: material load failed. path='{SelectedMaterialPath}'");
+                Application.Log.Warn($"AssetMaterialHub: material load failed. path='{SelectedMaterialPath}'");
                 return null;
             }
         }
@@ -95,7 +95,7 @@ public partial class AssetMaterialHub : BaseHub
             _navigatorMaterial = GD.Load<StandardMaterial3D>(NavigatorMaterialPath);
             if (_navigatorMaterial == null)
             {
-                Application.Log.Warn($"AssetService: material load failed. path='{NavigatorMaterialPath}'");
+                Application.Log.Warn($"AssetMaterialHub: material load failed. path='{NavigatorMaterialPath}'");
                 return;
             }
         }

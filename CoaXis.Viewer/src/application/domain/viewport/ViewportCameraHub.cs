@@ -293,7 +293,7 @@ public partial class ViewportCameraHub : BaseHub
     /// </summary>
     public void Zoom(float exponent, bool useTween = false)
     {
-        CameraSettings settings = Application.Setting.Current.Camera;
+        CameraSettings settings = Application.Settings.Current.Camera;
         (float distance, float size) = CalculateZoomValues(
             exponent,
             settings.ZoomBase,
@@ -379,7 +379,7 @@ public partial class ViewportCameraHub : BaseHub
     /// </summary>
     public void Fit(Node3D[] targetNodes, bool useTween = false)
     {
-        CameraSettings settings = Application.Setting.Current.Camera;
+        CameraSettings settings = Application.Settings.Current.Camera;
         uint activeLayers = Application.Viewport.Display.ActiveLayers;
         if (!WorldAabbUtility.TryGetWorldAabb(targetNodes, activeLayers, out Aabb worldAabb))
         {
@@ -508,7 +508,7 @@ public partial class ViewportCameraHub : BaseHub
         _positionTween = BuildTween();
         _positionTween.TweenMethod(Callable.From<float>(t =>
             UpdatePosition(start.Lerp(position, t))), 0f, 1f,
-            Application.Setting.Current.Camera.TweenDuration);
+            Application.Settings.Current.Camera.TweenDuration);
     }
 
     /// <summary>
@@ -520,7 +520,7 @@ public partial class ViewportCameraHub : BaseHub
         _rotationTween = BuildTween();
         _rotationTween.TweenMethod(Callable.From<float>(t =>
             UpdateRotation(start.Slerp(rotation, t))), 0f, 1f,
-            Application.Setting.Current.Camera.TweenDuration);
+            Application.Settings.Current.Camera.TweenDuration);
     }
 
     /// <summary>
@@ -532,7 +532,7 @@ public partial class ViewportCameraHub : BaseHub
         _distanceTween = BuildTween();
         _distanceTween.TweenMethod(Callable.From<float>(value =>
             UpdateDistance(value)), start, distance,
-            Application.Setting.Current.Camera.TweenDuration);
+            Application.Settings.Current.Camera.TweenDuration);
     }
 
     /// <summary>
@@ -544,7 +544,7 @@ public partial class ViewportCameraHub : BaseHub
         _sizeTween = BuildTween();
         _sizeTween.TweenMethod(Callable.From<float>(value =>
             UpdateSize(value)), start, size,
-            Application.Setting.Current.Camera.TweenDuration);
+            Application.Settings.Current.Camera.TweenDuration);
     }
 
     /// <summary>
@@ -556,7 +556,7 @@ public partial class ViewportCameraHub : BaseHub
         _fovTween = BuildTween();
         _fovTween.TweenMethod(Callable.From<float>(value =>
             UpdateFov(value)), start, fov,
-            Application.Setting.Current.Camera.TweenDuration);
+            Application.Settings.Current.Camera.TweenDuration);
     }
 
     /// <summary>

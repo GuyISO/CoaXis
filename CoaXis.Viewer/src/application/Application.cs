@@ -11,7 +11,7 @@ public partial class Application : BaseHub
     /// <summary>ログハブの実体。</summary>
     private LogHub _log;
     /// <summary>設定ハブの実体。</summary>
-    private SettingHub _setting;
+    private SettingsHub _settings;
     /// <summary>アセットハブの実体。</summary>
     private AssetHub _asset;
     /// <summary>IPCハブの実体。</summary>
@@ -42,7 +42,7 @@ public partial class Application : BaseHub
     /// <summary>ログ機能を取得する。</summary>
     public static LogHub Log => Instance._log;
     /// <summary>設定機能を取得する。</summary>
-    public static SettingHub Setting => Instance._setting;
+    public static SettingsHub Settings => Instance._settings;
     /// <summary>アセット機能を取得する。</summary>
     public static AssetHub Asset => Instance._asset;
     /// <summary>IPC 機能を取得する。</summary>
@@ -108,7 +108,7 @@ public partial class Application : BaseHub
     private void EnsureInfrastructureModules()
     {
         _log = AddModule<LogHub>("Log");
-        _setting = AddModule<SettingHub>("Setting");
+        _settings = AddModule<SettingsHub>("Settings");
         _asset = AddModule<AssetHub>("Asset");
         _ipc = AddModule<IpcHub>("Ipc");
         _input = AddModule<InputHub>("Input");

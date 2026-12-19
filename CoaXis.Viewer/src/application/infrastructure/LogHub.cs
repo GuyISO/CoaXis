@@ -144,8 +144,8 @@ public partial class LogHub : BaseHub
     /// <param name="message">記録するメッセージ。</param>
     private void AddToHistory(string message)
     {
-        int maxLines = Application.Instance != null && Application.Setting != null
-            ? Application.Setting.Current.Ui.MessageMaxLines
+        int maxLines = Application.Instance != null && Application.Settings != null
+            ? Application.Settings.Current.Ui.MessageMaxLines
             : UiSettings.DefaultMessageMaxLines;
         if (maxLines < UiSettings.MinMessageMaxLines)
         {

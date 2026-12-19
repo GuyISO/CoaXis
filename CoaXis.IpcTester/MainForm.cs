@@ -23,8 +23,8 @@ public sealed partial class MainForm : CoaXisForm
     public MainForm()
     {
         InitializeComponent();
-        _entityPath.Text = FindSamplePath("modelentity.csv");
-        _propertyPath.Text = FindSamplePath("modelproperty.csv");
+        _entityPath.Text = FindSamplePath("model-entity.csv");
+        _propertyPath.Text = FindSamplePath("model-property.csv");
         _testDataPath.Text = FindSamplePath("modelset-test-data.json");
         _requestType.Items.AddRange(new object[]
         {

@@ -186,7 +186,7 @@ public partial class AssetIconHub : BaseHub
     {
         if (!IsInsideTree())
         {
-            Application.Log.Warn($"AssetService is not initialized. path='{path}', size={size}");
+            Application.Log.Warn($"AssetIconHub is not initialized. path='{path}', size={size}");
             return null;
         }
 
@@ -342,14 +342,14 @@ public partial class AssetIconHub : BaseHub
         Texture2D source = GD.Load<Texture2D>(path);
         if (source == null)
         {
-            Application.Log.Warn($"AssetService: icon load failed. path='{path}'");
+            Application.Log.Warn($"AssetIconHub: icon load failed. path='{path}'");
             return null;
         }
 
         Image image = source.GetImage();
         if (image == null)
         {
-            Application.Log.Warn($"AssetService: icon image is null. path='{path}'");
+            Application.Log.Warn($"AssetIconHub: icon image is null. path='{path}'");
             _iconCache[key] = source;
             return source;
         }
@@ -359,7 +359,7 @@ public partial class AssetIconHub : BaseHub
             Error decompressError = image.Decompress();
             if (decompressError != Error.Ok)
             {
-                Application.Log.Warn($"AssetService: icon decompression failed. path='{path}', error={decompressError}");
+                Application.Log.Warn($"AssetIconHub: icon decompression failed. path='{path}', error={decompressError}");
                 return null;
             }
         }

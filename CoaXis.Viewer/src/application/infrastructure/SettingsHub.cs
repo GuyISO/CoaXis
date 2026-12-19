@@ -16,7 +16,7 @@ using System.Text.Json.Nodes;
 /// 実行ファイル近傍に設定ファイルを置くことで、ビルド後の配布物でも
 /// 再ビルド不要で設定変更できる運用を想定している。
 /// </remarks>
-public partial class SettingHub : BaseHub
+public partial class SettingsHub : BaseHub
 {
     #region Fields
 

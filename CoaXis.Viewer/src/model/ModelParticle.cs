@@ -180,7 +180,7 @@ public partial class ModelParticle : GpuParticles3D
 
 		return new ModelParticle
 		{
-			Amount = Application.Setting.Current.Particle.Amount,
+			Amount = Application.Settings.Current.Particle.Amount,
 			Lifetime = ParticleLifetime,
 			ProcessMaterial = material,
 		};

@@ -121,7 +121,7 @@ public partial class InputHub : BaseHub
     /// <param name="delta">前フレームからの経過時間（秒）</param>
     private void HandleTranslationInput(float delta)
     {
-        InputSettings settings = Application.Setting.Current.Input;
+        InputSettings settings = Application.Settings.Current.Input;
         float x = GetAxis("translate_camera_left", "translate_camera_right");
         float y = GetAxis("translate_camera_down", "translate_camera_up");
         float z = GetAxis("translate_camera_forward", "translate_camera_backward");
@@ -147,7 +147,7 @@ public partial class InputHub : BaseHub
     /// <param name="delta">前フレームからの経過時間（秒）</param>
     private void HandleRotationInput(float delta)
     {
-        InputSettings settings = Application.Setting.Current.Input;
+        InputSettings settings = Application.Settings.Current.Input;
         float yawInput = GetAxis("rotate_camera_right", "rotate_camera_left");
         float pitchInput = GetAxis("rotate_camera_down", "rotate_camera_up");
         float rollInput = GetAxis("rotate_camera_clockwise", "rotate_camera_counterclockwise");

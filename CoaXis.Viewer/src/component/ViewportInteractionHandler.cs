@@ -365,7 +365,7 @@ public partial class ViewportInteractionHandler : SubViewport
     private void ZoomCamera(Vector2 previousPos, Vector2 currentPos)
     {
         float deltaY = (currentPos.Y - previousPos.Y);
-        float zoomFactor = Application.Setting.Current.Input.ZoomFactor;
+        float zoomFactor = Application.Settings.Current.Input.ZoomFactor;
         float exponent = deltaY * zoomFactor;
 
         Application.Viewport.Camera.Zoom(exponent);

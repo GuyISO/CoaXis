@@ -1,44 +1,42 @@
 # Viewer
 
-Overlayに表示する、特定の座標を指すリサイズ可能なUIコンポーネントを作成する、あらゆるContainerを保有できるようにする
-ModelProertyTreeは、Containerの中に配置する形で使用する
+Viewport上の指定座標を示すリサイズ可能なOverlay UIを作成し、任意のContainerの子として配置できるようにする
+ModelPropertyTreeを独立したUIコンポーネントとして扱い、任意のContainerに配置できるようにする
 
-Particleなどのアセット、アイコン整理
+Particleなどのアセットとアイコンの配置・命名を整理する
 
-カメラ状態のレジストリ追加とId管理化、ModelEntity,ModelPropertyに続く外部とのIPC連携を実装する
-ModelEntity、ModelProperty、カメラ状態をひとまとめにしたCaptureみたいな概念の導入、それを保存・復元できるようにする
+カメラ状態をIDで管理するレジストリを追加し、ModelEntity・ModelPropertyに続く外部向けIPC連携を実装する
+ModelEntity・ModelProperty・カメラ状態をまとめて保存・復元する状態スナップショットを導入する（名称とデータ形式は設計時に決定）
 
 ## 3D表示関係
-コマンド化、IPC化進める
+3D表示操作をコマンド化し、外部操作が必要なものをViewer IPC経由で実行できるようにする
 
 ## UI
-設定画面
-    設定変更したら、Settings.jsonに保存する
-各種パネル
-    フローティングor右側でタブから選んで使用できるように配置する
+設定画面を追加し、変更した設定値を `settings/viewer-settings.json` に保存する
+各種パネルをフローティング表示、または右側のタブから選択して表示できるようにする
 
-## 細かい修正
-
-## 先延ばしにしたやつとか
-Dockable Window
-    各UIをDock可能なContainerの入れ子として使えるようにする
+## 保留中の機能案
+ドッキング可能なウィンドウ
+    各UIをドッキング可能なContainerの子として組み合わせて使えるようにする
 断面表示
     需要があれば実装する、今のところは必要ない
 干渉・クリアランスチェック
     需要があれば実装する、今のところは必要ない
-Modelの移動機能
-    選択したモデルを移動できるようにする、移動可否はModelの属性で制御する
-    ワールド移動、ローカル移動、Snapping機能は欲しい
-選択セット・表示セットの保存・復元
-    選択セット・表示状態、ツリーの展開状態などのセットを保存して、後で復元する機能、しばらくは需要がなさそう
-プラン未承認のものが表示されている場合のNotAuthorizedの透かし、でもドメインなのでドウシヨウ、背景を外部から制御できるようにする？
-三面図などの複数Viewportに対応できるように、各Viewportごとに独立したカメラやオーバーレイを管理する仕組みを検討する
-    ViewportCameraHubにCamera実体を持たせ、ViewportからはそのHubを介してカメラを表示できるようにする、各Viewportごとに独立したカメラ制御を可能にする
-    FocalPointは1点のみでよい、各ViewportはそのFocalPointを共有する
+Entityの移動機能
+    選択したEntityを移動できるようにし、移動可否はEntityの属性で制御する
+    ワールド座標・ローカル座標での移動とスナップ機能に対応する
+選択状態・表示状態の保存と復元
+    選択状態、表示状態、Treeの展開状態を保存して後から復元する（現時点では優先度低）
+未承認データの透かし
+    未承認データの表示時にNotAuthorizedの透かしを重ねる。判定・表示の責務と背景の外部制御方法は別途設計する
+複数Viewport
+    三面図などに対応し、Viewportごとにカメラ操作状態とOverlayを独立して管理する
+    ViewportHubがViewport構成を、ViewportCameraHubがカメラ状態と操作を所有し、各CameraRigが対応するカメラへ反映する構成を検討する
+    FocalPointは1点を共有する
 
 ## 既知のバグ
 レイキャスト
-    glbからロードしたモデルがレイキャストを受け付けない場合がある
+    GLBからロードしたモデルがレイキャストを受け付けない場合がある
     LineSetも角度によってはレイキャストを受け付けない場合がある
     調査: サンプルGLBをGodotのGLTFDocumentで直接読み込むとメッシュ152個に対しコライダーは0個。ViewerのScene読込はコライダーを自動生成しない。
     調査: Jolt・背面ヒット有効で、CoaXis.IpcTester/samples/output/sample.visual-collider-lineset.shaded.scn のコライダー三角形を等間隔に100個抽出し、中心の両側0.1mから法線方向へ照射すると各57件で何らかの三角形にヒットした。狙った三角形とは限らず、両方向とも外れた三角形には辺が約0.003〜1.54mmのものがある。

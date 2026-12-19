@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 
 func _on_application_child_entered(child: Node) -> void:
-	if child.name == "Setting":
+	if child.name == "Settings":
 		child.ready.connect(_on_setting_ready, CONNECT_ONE_SHOT)
 
 
