@@ -15,6 +15,16 @@ public sealed class ModelEntityModificationDto
     public Guid Id { get; init; }
 
     /// <summary>
+    /// 新しいモデル種別。nullは変更なし。
+    /// </summary>
+    public string Type { get; init; }
+
+    /// <summary>
+    /// 新しいモデル名。nullは変更なし。
+    /// </summary>
+    public string Name { get; init; }
+
+    /// <summary>
     /// 新しい位置（CATIA座標系・mm）。
     /// </summary>
     public float[] Position { get; init; }
@@ -33,6 +43,11 @@ public sealed class ModelEntityModificationDto
     /// ツリー表示で折りたたまれているかどうか。
     /// </summary>
     public bool? IsCollapsed { get; init; }
+
+    /// <summary>
+    /// 新しいアイコンID。空文字は既定アイコン、nullは変更なし。
+    /// </summary>
+    public string IconId { get; init; }
 
     /// <summary>
     /// Viewport上にPropertyのOverlayTreeを表示するかどうか。

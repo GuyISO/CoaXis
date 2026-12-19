@@ -68,6 +68,10 @@ public partial class ModelEntityStateHub : BaseHub
 	/// <param name="entityId">変更された ModelEntity の識別子</param>
 	[Signal] public delegate void PropertyTreeVisibleNotifiedEventHandler(string entityId);
 
+	/// <summary>モデル種別、名前、アイコンIDの変更通知。値は ModelEntity から参照する。</summary>
+	/// <param name="entityId">変更された ModelEntity の識別子</param>
+	[Signal] public delegate void MetadataNotifiedEventHandler(string entityId);
+
 	/// <summary>モデルのロード状態の変更通知。値は ModelEntity.Status を参照する。</summary>
 	/// <param name="entityId">変更された ModelEntity の識別子</param>
 	[Signal] public delegate void StatusNotifiedEventHandler(string entityId);
@@ -127,6 +131,15 @@ public partial class ModelEntityStateHub : BaseHub
 	public void NotifyPropertyTreeVisible(Guid entityId)
 	{
 		EmitSignal(SignalName.PropertyTreeVisibleNotified, entityId.ToString());
+	}
+
+	/// <summary>
+	/// メタデータの変更を通知する。
+	/// </summary>
+	/// <param name="entityId">変更された ModelEntity の識別子</param>
+	public void NotifyMetadata(Guid entityId)
+	{
+		EmitSignal(SignalName.MetadataNotified, entityId.ToString());
 	}
 
 	/// <summary>

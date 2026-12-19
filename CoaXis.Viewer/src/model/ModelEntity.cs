@@ -39,10 +39,10 @@ public class ModelEntity
     public Guid ParentId { get; }
 
     /// <summary>モデル種別</summary>
-    public string Type { get; }
+    public string Type { get; private set; }
 
     /// <summary>表示名</summary>
-    public string Name { get; }
+    public string Name { get; private set; }
 
     /// <summary>座標変換後の配置位置</summary>
     public Vector3 Position
@@ -135,7 +135,7 @@ public class ModelEntity
     }
 
     /// <summary>ツリー表示に使うアイコンID</summary>
-    public string IconId { get; }
+    public string IconId { get; private set; }
 
     /// <summary>読み込み対象シーンのパス</summary>
     public string ScenePath { get; private set; }
@@ -298,6 +298,37 @@ public class ModelEntity
     internal void SetScenePath(string scenePath)
     {
         ScenePath = scenePath ?? throw new ArgumentNullException(nameof(scenePath));
+    }
+
+    /// <summary>モデル種別、名前、アイコンIDを更新する。</summary>
+    /// <param name="type">新しいモデル種別。nullは変更なし。</param>
+    /// <param name="name">新しいモデル名。nullは変更なし。</param>
+    /// <param name="iconId">新しいアイコンID。nullは変更なし。</param>
+    internal void SetMetadata(string type, string name, string iconId)
+    {
+        bool changed = false;
+        if (type != null && Type != type)
+        {
+            Type = type;
+            changed = true;
+        }
+
+        if (name != null && Name != name)
+        {
+            Name = name;
+            changed = true;
+        }
+
+        if (iconId != null && IconId != iconId)
+        {
+            IconId = iconId;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            Application.Model.Entity.State.NotifyMetadata(Id);
+        }
     }
 
     /// <summary>

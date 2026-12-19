@@ -73,14 +73,18 @@ public partial class ModelHierarchyContract
             string modifiedColor = modification.ParticleColor.HasValue
                 ? "#" + modification.ParticleColor.Value.ToHtml(false).ToUpperInvariant()
                 : "";
+            bool resetColor = string.IsNullOrWhiteSpace(text);
             Check(ModelPropertyMapper.ToDto(property).ParticleColor == expected
-                && modification.ChangesParticleColor && modifiedColor == expected,
+                && modification.ResetParticleColor == resetColor
+                && modification.ParticleColor.HasValue == !resetColor
+                && modifiedColor == expected,
                 "初期値と部分更新のパーティクル色の変換が一致しない");
         }
 
         ModelPropertyModification unchanged = ModelPropertyMapper.MapModification(
             new ModelPropertyModificationDto { Id = propertyId, ParticleColor = null });
-        Check(!unchanged.ChangesParticleColor, "部分更新のnullがパーティクル色を変更した");
+        Check(!unchanged.ResetParticleColor && !unchanged.ParticleColor.HasValue,
+            "部分更新のnullがパーティクル色を変更した");
         ExpectParticleColorInvalid(
             () => ModelPropertyMapper.Map(new ModelPropertyDto { Id = propertyId, ParticleColor = null }),
             "dto", $"ModelProperty '{propertyId}' has a null ParticleColor.");

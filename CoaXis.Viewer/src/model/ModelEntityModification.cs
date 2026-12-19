@@ -9,6 +9,12 @@ public sealed class ModelEntityModification
     /// <summary>変更対象のEntity識別子</summary>
     public Guid Id { get; init; }
 
+    /// <summary>新しいモデル種別</summary>
+    public string Type { get; init; }
+
+    /// <summary>新しいモデル名</summary>
+    public string Name { get; init; }
+
     /// <summary>新しい位置</summary>
     public Vector3? Position { get; init; }
 
@@ -20,6 +26,9 @@ public sealed class ModelEntityModification
 
     /// <summary>新しい折りたたみ状態</summary>
     public bool? IsCollapsed { get; init; }
+
+    /// <summary>新しいアイコンID</summary>
+    public string IconId { get; init; }
 
     /// <summary>新しいOverlayTree表示状態</summary>
     public bool? IsPropertyTreeVisible { get; init; }

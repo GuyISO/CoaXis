@@ -25,6 +25,10 @@ public partial class ModelPropertyStateHub : BaseHub
     /// <param name="propertyId">変更された ModelProperty の識別子</param>
     [Signal] public delegate void ValueNotifiedEventHandler(string propertyId);
 
+    /// <summary>Property種別、値の型、アイコンIDの変更通知。値は ModelProperty から参照する。</summary>
+    /// <param name="propertyId">変更された ModelProperty の識別子</param>
+    [Signal] public delegate void MetadataNotifiedEventHandler(string propertyId);
+
     #endregion
 
     #region Lifecycle
@@ -53,6 +57,15 @@ public partial class ModelPropertyStateHub : BaseHub
     public void NotifyValue(Guid propertyId)
     {
         EmitSignal(SignalName.ValueNotified, propertyId.ToString());
+    }
+
+    /// <summary>
+    /// メタデータの変更を通知する。
+    /// </summary>
+    /// <param name="propertyId">変更された ModelProperty の識別子</param>
+    public void NotifyMetadata(Guid propertyId)
+    {
+        EmitSignal(SignalName.MetadataNotified, propertyId.ToString());
     }
 
     #endregion

@@ -48,12 +48,12 @@ public class ModelProperty
     /// <summary>
     /// プロパティの種類識別（元の Parameter 名など）
     /// </summary>
-    public string PropertyType { get; }
+    public string PropertyType { get; private set; }
 
     /// <summary>
     /// 値の型（"int", "float", "string", "bool", "datetime", "Vector3", "Quaternion", "Color", "Transform" など）
     /// </summary>
-    public string ValueType { get; }
+    public string ValueType { get; private set; }
 
     /// <summary>
     /// 文字列化された値
@@ -86,7 +86,7 @@ public class ModelProperty
     /// <summary>
     /// ツリー表示に使うアイコンID
     /// </summary>
-    public string IconId { get; }
+    public string IconId { get; private set; }
 
     /// <summary>
     /// 3D Viewer 上のパーティクル発生源
@@ -234,6 +234,39 @@ public class ModelProperty
         Application.Command.Execute(new SetModelPropertyVisibilityCommand(
             Id,
             ModelVisibilityResolver.GetNextVisibility(Visibility)));
+    }
+
+    /// <summary>
+    /// Property種別、値の型、アイコンIDを更新する。
+    /// </summary>
+    /// <param name="propertyType">新しいProperty種別。nullは変更なし</param>
+    /// <param name="valueType">新しい値の型。nullは変更なし</param>
+    /// <param name="iconId">新しいアイコンID。nullは変更なし</param>
+    internal void SetMetadata(string propertyType, string valueType, string iconId)
+    {
+        bool changed = false;
+        if (propertyType != null && PropertyType != propertyType)
+        {
+            PropertyType = propertyType;
+            changed = true;
+        }
+
+        if (valueType != null && ValueType != valueType)
+        {
+            ValueType = valueType;
+            changed = true;
+        }
+
+        if (iconId != null && IconId != iconId)
+        {
+            IconId = iconId;
+            changed = true;
+        }
+
+        if (changed)
+        {
+            Application.Model.Property.State.NotifyMetadata(Id);
+        }
     }
 
     /// <summary>

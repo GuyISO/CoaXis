@@ -88,8 +88,10 @@ public partial class ModelPropertySelectedIpcContract
         response = await ReadNotification(reader, token);
         var fieldsResult = response.Payload.Deserialize<ReadEditableModelFieldsResultPayload>(IpcJsonOptions.Default);
         Check(response.EventType == IpcEventType.Common.Result && response.CorrelationId == request.EventId
-            && fieldsResult != null && fieldsResult.Ok && fieldsResult.Fields.Count == 12
+            && fieldsResult != null && fieldsResult.Ok && fieldsResult.Fields.Count == 18
             && fieldsResult.Fields.Any(field => field.Target == "entity" && field.Name == "scenePath")
+            && fieldsResult.Fields.Any(field => field.Target == "entity" && field.Name == "name")
+            && fieldsResult.Fields.Any(field => field.Target == "property" && field.Name == "valueType")
             && fieldsResult.Fields.Any(field => field.Target == "property" && field.Name == "particleEmitterType"),
             "編集可能項目一覧のIPC応答が不正");
         var expectedFields = typeof(ModelEntityModificationDto).GetProperties()
@@ -110,11 +112,19 @@ public partial class ModelPropertySelectedIpcContract
             {
                 Entities = new List<ModelEntityModificationDto>
                 {
-                    new ModelEntityModificationDto { Id = entityId, ScenePath = ViewerConstants.PointScenePath, Position = new[] { 10f, 20f, 30f } }
+                    new ModelEntityModificationDto
+                    {
+                        Id = entityId, Type = "Assembly", Name = "IPC updated", IconId = ModelIconId.Product,
+                        ScenePath = ViewerConstants.PointScenePath, Position = new[] { 10f, 20f, 30f }
+                    }
                 },
                 Properties = new List<ModelPropertyModificationDto>
                 {
-                    new ModelPropertyModificationDto { Id = firstId, ParticleEmitterType = "Point", ParticleBehaviorType = "Sparkle", ParticleTextureId = "Star" }
+                    new ModelPropertyModificationDto
+                    {
+                        Id = firstId, PropertyType = "Mass", ValueType = "double", IconId = ModelIconId.Point,
+                        ParticleEmitterType = "Point", ParticleBehaviorType = "Sparkle", ParticleTextureId = "Star"
+                    }
                 }
             });
         await writer.WriteLineAsync(JsonSerializer.Serialize(request, IpcJsonOptions.Default));
@@ -122,6 +132,12 @@ public partial class ModelPropertySelectedIpcContract
         result = response.Payload.Deserialize<IpcResultPayload>(IpcJsonOptions.Default);
         Check(response.CorrelationId == request.EventId && result != null && result.Ok
             && Application.Model.Entity.Registry.Get(entityId).ScenePath == ViewerConstants.PointScenePath
+            && Application.Model.Entity.Registry.Get(entityId).Type == "Assembly"
+            && Application.Model.Entity.Registry.Get(entityId).Name == "IPC updated"
+            && Application.Model.Entity.Registry.Get(entityId).IconId == ModelIconId.Product
+            && Application.Model.Property.Registry.Get(firstId).PropertyType == "Mass"
+            && Application.Model.Property.Registry.Get(firstId).ValueType == "double"
+            && Application.Model.Property.Registry.Get(firstId).IconId == ModelIconId.Point
             && Application.Model.Property.Registry.Get(firstId).ParticleTextureId == "Star",
             "EntityとPropertyの一括変更がIPCで反映されない");
 

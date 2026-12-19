@@ -54,23 +54,29 @@ EntityとPropertyの選択通知は、それぞれ選択集合が変更される
 - Viewerとクライアントは、同じ `CoaXis.Protocol.Viewer` の契約を使ってビルドし、組として配布する。`version` はプロトコル全体の識別子であり、要求ごとの番号ではない。
 - `version` は `IpcProtocolVersion.Current` と文字列の完全一致を要求する。Viewerは不一致・欠落の要求を実行せず `VERSION_MISMATCH` を返す。クライアントも、応答と通知のバージョンを処理前に検証し、不一致なら接続を閉じてエラーを表示する。
 - クライアントは接続後、変更要求より先に空payloadの `VerifyProtocol` を送る。バージョンが一致し、対応する成功 `Result` が届いた場合にのみ操作を開始する。未対応・失敗・タイムアウトの場合も操作しない。
-- IPCのイベント、payload、意味や検証条件などの契約を変更するときはバージョンを変更し、双方を再ビルドして一緒に更新する。`Current` は `const` なので、直接参照する既存バイナリへの定数埋め込みにも注意する。
-- 未公開の現在は `1.0.0` を維持する。異なる契約に同じ番号を使った既存ビルドは番号だけでは識別できないため、必ず両方を再ビルドする。バージョン確認はクライアントの実装に依存し、通信相手の認証や改変の防止を保証しない。
+- 公開済みプロトコルのイベント、payload、意味や検証条件などの契約を変更するときはバージョンを変更し、双方を再ビルドして一緒に更新する。`Current` は `const` なので、直接参照する既存バイナリへの定数埋め込みにも注意する。
+- 未公開の開発中は `1.0.0` を維持する。異なる契約に同じ番号を使った既存ビルドは番号だけでは識別できないため、Viewerとクライアントを必ず一緒に再ビルドする。バージョン確認はクライアントの実装に依存し、通信相手の認証や改変の防止を保証しない。
 
 ## モデルの一括変更
 
-`ModifyModelSet` は `entities` と `properties` の配列にそれぞれ対象IDと変更項目を指定します。配列は空でも構いませんが両方を空にはできません。省略または `null` の項目は変更しません。IDと親IDは変更できません。不正なID・値・組み合わせがあれば検証時に全件拒否します。
+`ModifyModelSet` は `entities` と `properties` の配列にそれぞれ対象IDと変更項目を指定します。配列は空でも構いませんが両方を空にはできません。省略または `null` の項目は変更しません。IDと親IDは変更できません。システム予約のRoot Entity自体も変更できません。不正なID・値・組み合わせがあれば検証時に全件拒否します。
 
 | 対象 | JSON項目 | 値 |
 |---|---|---|
+| Entity | `type` | モデル種別の文字列 |
+| Entity | `name` | モデル名の文字列 |
 | Entity | `position` | 親に対するローカル位置。CATIA座標系、mm、有限数3要素 |
 | Entity | `rotation` | CATIA座標系の有限数4要素 x, y, z, w。ゼロでないクォータニオン |
 | Entity | `visibility` | `Inherit` / `Visible` / `Invisible` |
 | Entity | `isCollapsed` | ツリーの折りたたみ状態（真偽値） |
+| Entity | `iconId` | `ModelIconId` の値。空文字は既定アイコン |
 | Entity | `isPropertyTreeVisible` | Property OverlayTreeの表示状態（真偽値） |
 | Entity | `scenePath` | Sceneのパス。空文字はViewer内のSceneインスタンスを削除 |
+| Property | `propertyType` | Property種別の文字列 |
+| Property | `valueType` | 値の型の文字列 |
 | Property | `value` | 文字列化された値 |
 | Property | `visibility` | `Inherit` / `Visible` / `Invisible` |
+| Property | `iconId` | `ModelIconId` の値。空文字はアイコンなし |
 | Property | `particleColor` | `#RRGGBB`。空文字は既定色 |
 | Property | `particleEmitterType` | `None` / `Point` / `Box` / `Sphere` / `Surface` |
 | Property | `particleBehaviorType` | `None` / `Disperse` / `Sparkle` / `Emerge` |

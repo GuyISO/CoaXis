@@ -150,7 +150,9 @@ public partial class ModelPropertyTree : Tree
 		ItemActivated += OnItemActivated;
 		Application.Model.Property.Visual.VisibilityResolved += OnPropertyVisibilityResolved;
 		Application.Model.Property.State.ValueNotified += OnPropertyValueNotified;
+		Application.Model.Property.State.MetadataNotified += OnPropertyMetadataNotified;
 		Application.Model.Entity.Visual.VisibilityResolved += OnEntityVisibilityResolved;
+		Application.Model.Entity.State.MetadataNotified += OnEntityMetadataNotified;
 		Application.Model.Entity.State.PropertyTreeVisibleNotified += OnEntityPropertyTreeVisibleNotified;
 		Application.Model.Entity.Selection.SelectionChanged += OnSelectionChanged;
 		Application.Model.Property.Selection.SelectionChanged += OnSelectionChanged;
@@ -166,7 +168,9 @@ public partial class ModelPropertyTree : Tree
 		ItemActivated -= OnItemActivated;
 		Application.Model.Property.Visual.VisibilityResolved -= OnPropertyVisibilityResolved;
 		Application.Model.Property.State.ValueNotified -= OnPropertyValueNotified;
+		Application.Model.Property.State.MetadataNotified -= OnPropertyMetadataNotified;
 		Application.Model.Entity.Visual.VisibilityResolved -= OnEntityVisibilityResolved;
+		Application.Model.Entity.State.MetadataNotified -= OnEntityMetadataNotified;
 		Application.Model.Entity.State.PropertyTreeVisibleNotified -= OnEntityPropertyTreeVisibleNotified;
 		Application.Model.Entity.Selection.SelectionChanged -= OnSelectionChanged;
 		Application.Model.Property.Selection.SelectionChanged -= OnSelectionChanged;
@@ -400,6 +404,37 @@ public partial class ModelPropertyTree : Tree
 		if (property != null)
 		{
 			ModelPropertyRowBehavior.UpdateText(item, property);
+		}
+	}
+
+	/// <summary>Propertyの表示メタデータが変更されたとき、対応する行を更新する。</summary>
+	private void OnPropertyMetadataNotified(string propertyId)
+	{
+		if (!Guid.TryParse(propertyId, out Guid parsedId) || !_propertyItems.TryGetValue(parsedId, out TreeItem item))
+		{
+			return;
+		}
+
+		ModelProperty property = Application.Model.Property.Registry.Get(parsedId);
+		if (property != null)
+		{
+			ModelPropertyRowBehavior.UpdateMetadata(item, property);
+		}
+	}
+
+	/// <summary>表示対象Entityの名前またはアイコンが変更されたとき、Root行を更新する。</summary>
+	private void OnEntityMetadataNotified(string entityId)
+	{
+		if (_rootItem == null || !Guid.TryParse(entityId, out Guid parsedId) || parsedId != _entityId)
+		{
+			return;
+		}
+
+		ModelEntity entity = Application.Model.Entity.Registry.Get(parsedId);
+		if (entity != null)
+		{
+			_rootItem.SetText(0, entity.Name);
+			_rootItem.SetIcon(0, ModelEntityRowBehavior.GetModelIcon(entity.IconId));
 		}
 	}
 

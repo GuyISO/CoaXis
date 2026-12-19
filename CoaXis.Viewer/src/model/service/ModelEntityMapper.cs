@@ -54,7 +54,7 @@ public static class ModelEntityMapper
 	/// <param name="dto">変換元の部分更新DTO</param>
 	/// <returns>検証済みの更新内容</returns>
 	/// <exception cref="ArgumentNullException">dtoがnullの場合</exception>
-	/// <exception cref="ArgumentException">IDが空、または位置、姿勢、表示設定が不正な場合</exception>
+	/// <exception cref="ArgumentException">ID、アイコンID、位置、姿勢または表示設定が不正な場合</exception>
 	public static ModelEntityModification MapModification(ModelEntityModificationDto dto)
 	{
 		if (dto == null)
@@ -67,6 +67,14 @@ public static class ModelEntityMapper
 			throw new ArgumentException("ModelEntityModificationDto.Id must not be empty.", nameof(dto));
 		}
 
+		if (dto.IconId != null &&
+			(!string.IsNullOrEmpty(dto.IconId) && !ModelIconId.IsValid(dto.IconId)))
+		{
+			throw new ArgumentException(
+				$"ModelEntity '{dto.Id}' has an invalid IconId '{dto.IconId}'.",
+				nameof(dto));
+		}
+
 		if (dto.ScenePath != null && dto.ScenePath.Length > 0 && string.IsNullOrWhiteSpace(dto.ScenePath))
 		{
 			throw new ArgumentException("ScenePath must be empty or a non-blank path.", nameof(dto));
@@ -75,10 +83,13 @@ public static class ModelEntityMapper
 		return new ModelEntityModification
 		{
 			Id = dto.Id,
+			Type = dto.Type,
+			Name = dto.Name,
 			Position = dto.Position == null ? null : ConvertPosition(dto.Id, dto.Position),
 			Rotation = dto.Rotation == null ? null : ConvertRotation(dto.Id, dto.Rotation),
 			Visibility = dto.Visibility == null ? null : ModelVisibilityResolver.ParseStrict(dto.Visibility),
 			IsCollapsed = dto.IsCollapsed,
+			IconId = dto.IconId,
 			IsPropertyTreeVisible = dto.IsPropertyTreeVisible,
 			ScenePath = dto.ScenePath
 		};

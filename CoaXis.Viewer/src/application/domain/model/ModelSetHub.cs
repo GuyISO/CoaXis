@@ -374,6 +374,11 @@ public partial class ModelSetHub : BaseHub
     /// </summary>
     private static void ApplyModification(ModelEntity entity, ModelEntityModification modification)
     {
+        if (modification.Type != null || modification.Name != null || modification.IconId != null)
+        {
+            entity.SetMetadata(modification.Type, modification.Name, modification.IconId);
+        }
+
         if (modification.Position.HasValue)
         {
             entity.Position = modification.Position.Value;
@@ -410,6 +415,11 @@ public partial class ModelSetHub : BaseHub
     /// </summary>
     private static void ApplyModification(ModelProperty property, ModelPropertyModification modification)
     {
+        if (modification.PropertyType != null || modification.ValueType != null || modification.IconId != null)
+        {
+            property.SetMetadata(modification.PropertyType, modification.ValueType, modification.IconId);
+        }
+
         if (modification.Value != null)
         {
             property.SetValue(modification.Value);
@@ -420,9 +430,13 @@ public partial class ModelSetHub : BaseHub
             property.Visibility = modification.Visibility.Value;
         }
 
-        if (modification.ChangesParticleColor)
+        if (modification.ParticleColor.HasValue)
         {
             property.SetParticleColor(modification.ParticleColor);
+        }
+        else if (modification.ResetParticleColor)
+        {
+            property.SetParticleColor(null);
         }
 
         if (modification.ParticleEmitterType.HasValue ||

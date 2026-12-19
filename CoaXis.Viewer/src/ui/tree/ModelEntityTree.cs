@@ -116,6 +116,7 @@ public partial class ModelEntityTree : Tree
         Application.Model.Entity.State.PropertyTreeVisibleNotified += OnModelEntityPropertyTreeVisibleNotified;
         Application.Model.Entity.State.Collapsed += OnModelEntityCollapsed;
         Application.Model.Entity.State.StatusNotified += OnModelEntityStatusNotified;
+        Application.Model.Entity.State.MetadataNotified += OnModelEntityMetadataNotified;
         Application.Model.Entity.Registry.Cleared += OnModelEntityRegistryCleared;
         Application.Model.Entity.Tree.CenteringRequested += OnTreeCenteringRequested;
     }
@@ -134,6 +135,7 @@ public partial class ModelEntityTree : Tree
         Application.Model.Entity.State.PropertyTreeVisibleNotified -= OnModelEntityPropertyTreeVisibleNotified;
         Application.Model.Entity.State.StatusNotified -= OnModelEntityStatusNotified;
         Application.Model.Entity.State.Collapsed -= OnModelEntityCollapsed;
+        Application.Model.Entity.State.MetadataNotified -= OnModelEntityMetadataNotified;
         Application.Model.Entity.Registry.Cleared -= OnModelEntityRegistryCleared;
         Application.Model.Entity.Tree.CenteringRequested -= OnTreeCenteringRequested;
     }
@@ -317,6 +319,27 @@ public partial class ModelEntityTree : Tree
         {
             ModelEntityRowBehavior.UpdateVisibilityButton(treeItem, modelEntity);
         }
+    }
+
+    /// <summary>
+    /// Entityの名前またはアイコンが変更されたとき、対応するTreeItemを更新する。
+    /// </summary>
+    private void OnModelEntityMetadataNotified(string entityId)
+    {
+        if (!Guid.TryParse(entityId, out Guid parsedEntityId)
+            || !_entityIdToTreeItem.TryGetValue(parsedEntityId, out TreeItem treeItem))
+        {
+            return;
+        }
+
+        ModelEntity modelEntity = Application.Model.Entity.Registry.Get(parsedEntityId);
+        if (modelEntity == null)
+        {
+            return;
+        }
+
+        treeItem.SetText(0, modelEntity.Name);
+        treeItem.SetIcon(0, ModelEntityRowBehavior.GetModelIcon(modelEntity.IconId));
     }
 
     /// <summary>

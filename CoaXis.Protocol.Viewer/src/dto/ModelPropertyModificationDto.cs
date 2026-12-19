@@ -15,6 +15,16 @@ public sealed class ModelPropertyModificationDto
     public Guid Id { get; init; }
 
     /// <summary>
+    /// 新しいProperty種別。nullは変更なし。
+    /// </summary>
+    public string PropertyType { get; init; }
+
+    /// <summary>
+    /// 新しい値の型。nullは変更なし。
+    /// </summary>
+    public string ValueType { get; init; }
+
+    /// <summary>
     /// 新しい文字列化された値。
     /// </summary>
     public string Value { get; init; }
@@ -23,6 +33,11 @@ public sealed class ModelPropertyModificationDto
     /// 新しい表示設定（Inherit / Visible / Invisible）。
     /// </summary>
     public string Visibility { get; init; }
+
+    /// <summary>
+    /// 新しいアイコンID。空文字はアイコンなし、nullは変更なし。
+    /// </summary>
+    public string IconId { get; init; }
 
     /// <summary>
     /// 新しいパーティクルの色。"#RRGGBB" 形式、空文字の場合は既定色へ戻す。

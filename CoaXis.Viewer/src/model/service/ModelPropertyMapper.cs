@@ -70,7 +70,7 @@ public static partial class ModelPropertyMapper
     /// <param name="dto">変換元の部分更新DTO</param>
     /// <returns>検証済みの更新内容</returns>
     /// <exception cref="ArgumentNullException">dtoがnullの場合</exception>
-    /// <exception cref="ArgumentException">IDが空、または表示設定、パーティクル色が不正な場合</exception>
+    /// <exception cref="ArgumentException">ID、アイコンID、表示設定、パーティクル色またはパーティクル設定が不正な場合</exception>
     public static ModelPropertyModification MapModification(ModelPropertyModificationDto dto)
     {
         if (dto == null)
@@ -81,6 +81,13 @@ public static partial class ModelPropertyMapper
         if (dto.Id == Guid.Empty)
         {
             throw new ArgumentException("ModelPropertyModificationDto.Id must not be empty.", nameof(dto));
+        }
+
+        if (dto.IconId != null && (!string.IsNullOrEmpty(dto.IconId) && !ModelIconId.IsValid(dto.IconId)))
+        {
+            throw new ArgumentException(
+                $"ModelProperty '{dto.Id}' has an invalid IconId '{dto.IconId}'.",
+                nameof(dto));
         }
 
         ModelParticleEmitterType? emitter = null;
@@ -109,13 +116,19 @@ public static partial class ModelPropertyMapper
             throw new ArgumentException($"Invalid ParticleTextureId '{dto.ParticleTextureId}'.", nameof(dto));
         }
 
+        bool resetParticleColor = dto.ParticleColor != null && string.IsNullOrWhiteSpace(dto.ParticleColor);
         return new ModelPropertyModification
         {
             Id = dto.Id,
+            PropertyType = dto.PropertyType,
+            ValueType = dto.ValueType,
             Value = dto.Value,
             Visibility = dto.Visibility == null ? null : ModelVisibilityResolver.ParseStrict(dto.Visibility),
-            ChangesParticleColor = dto.ParticleColor != null,
-            ParticleColor = dto.ParticleColor == null ? null : ParseParticleColorText(dto.Id, dto.ParticleColor),
+            IconId = dto.IconId,
+            ResetParticleColor = resetParticleColor,
+            ParticleColor = dto.ParticleColor == null || resetParticleColor
+                ? null
+                : ParseParticleColorText(dto.Id, dto.ParticleColor),
             ParticleEmitterType = emitter,
             ParticleBehaviorType = behavior,
             ParticleTextureId = textureId

@@ -86,6 +86,8 @@ public partial class SearchUi : PanelContainer
 		Application.Model.Entity.Registry.Cleared += OnRegistryChanged;
 		Application.Model.Property.Registry.Changed += OnRegistryChanged;
 		Application.Model.Property.State.ValueNotified += OnPropertyValueChanged;
+		Application.Model.Property.State.MetadataNotified += OnModelMetadataChanged;
+		Application.Model.Entity.State.MetadataNotified += OnModelMetadataChanged;
 		Application.Model.Property.Visual.VisibilityResolved += OnPropertyVisibilityResolved;
 		Application.Model.Entity.Selection.SelectionChanged += OnSelectionChanged;
 		Application.Model.Entity.Selection.Cleared += OnSelectionCleared;
@@ -124,6 +126,8 @@ public partial class SearchUi : PanelContainer
 		Application.Model.Entity.Registry.Cleared -= OnRegistryChanged;
 		Application.Model.Property.Registry.Changed -= OnRegistryChanged;
 		Application.Model.Property.State.ValueNotified -= OnPropertyValueChanged;
+		Application.Model.Property.State.MetadataNotified -= OnModelMetadataChanged;
+		Application.Model.Entity.State.MetadataNotified -= OnModelMetadataChanged;
 		Application.Model.Property.Visual.VisibilityResolved -= OnPropertyVisibilityResolved;
 		Application.Model.Entity.Selection.SelectionChanged -= OnSelectionChanged;
 		Application.Model.Entity.Selection.Cleared -= OnSelectionCleared;
@@ -165,6 +169,8 @@ public partial class SearchUi : PanelContainer
 	private void OnRegistryChanged() => RefreshTypesAndResults();
 
 	private void OnPropertyValueChanged(string propertyId) => RefreshResults();
+
+	private void OnModelMetadataChanged(string modelId) => RefreshTypesAndResults();
 
 	private void OnSelectionChanged() => UpdateSelectionIndicators();
 

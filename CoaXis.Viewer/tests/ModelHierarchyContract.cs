@@ -121,11 +121,21 @@ public partial class ModelHierarchyContract : Node
         ModelEntity parent = Application.Model.Entity.Registry.Get(parentId);
         ModelEntity child = Application.Model.Entity.Registry.Get(childId);
         ModelProperty property = Application.Model.Property.Registry.Get(propertyId);
+        string originalParentName = parent.Name;
+        string originalParentType = parent.Type;
+        string originalPropertyType = property.PropertyType;
         Vector3 originalPosition = parent.Position;
         Vector3 originalChildPosition = child.Position;
         parent.SetScenePath("res://old.scn");
         var oldScene = new Node();
         parent.Node.AttachScene(oldScene);
+
+        ExpectInvalid(() => Application.Model.ModelSet.Modify(
+            new[] { new ModelEntityModificationDto { Id = parentId, Name = "Invalid update", IconId = "invalid" } },
+            new[] { new ModelPropertyModificationDto { Id = propertyId, PropertyType = "Invalid update", IconId = "invalid" } }));
+        Check(parent.Name == originalParentName && parent.Type == originalParentType
+            && property.PropertyType == originalPropertyType,
+            "不正なアイコンIDによりEntityまたはPropertyのメタデータが変更された");
 
         ExpectInvalid(() => Application.Model.ModelSet.Modify(
             new[]
@@ -141,17 +151,37 @@ public partial class ModelHierarchyContract : Node
         Application.Model.ModelSet.Modify(
             new[]
             {
-                new ModelEntityModificationDto { Id = parentId, ScenePath = "", Position = new[] { 10f, 20f, 30f } },
-                new ModelEntityModificationDto { Id = childId, Position = new[] { 40f, 50f, 60f } }
+                new ModelEntityModificationDto
+                {
+                    Id = parentId, Type = "Assembly", Name = "Updated parent", IconId = ModelIconId.Product,
+                    ScenePath = "", Position = new[] { 10f, 20f, 30f }
+                },
+                new ModelEntityModificationDto
+                {
+                    Id = childId, Type = "Part", Name = "Updated child", IconId = ModelIconId.Component,
+                    Position = new[] { 40f, 50f, 60f }
+                }
             },
             new[] { new ModelPropertyModificationDto
             {
-                Id = propertyId, ParticleEmitterType = "Point", ParticleBehaviorType = "Sparkle", ParticleTextureId = "Star"
+                Id = propertyId, PropertyType = "Material", ValueType = "string", IconId = ModelIconId.Point,
+                ParticleColor = "#123456", ParticleEmitterType = "Point",
+                ParticleBehaviorType = "Sparkle", ParticleTextureId = "Star"
             } });
         ModelSetPayload read = Application.Model.ModelSet.Read(new[] { parentId, childId }, new[] { propertyId });
         Check(parent.ScenePath == "" && oldScene.GetParent() == null && parent.Node.SceneRoot == null
             && ReferenceEquals(child.Parent, parent) && ReferenceEquals(child.Node.GetParent(), parent.Node)
             && ReferenceEquals(Application.Model.Property.Registry.Get(propertyId), property)
+            && parent.Type == "Assembly" && parent.Name == "Updated parent" && parent.IconId == ModelIconId.Product
+            && child.Type == "Part" && child.Name == "Updated child" && child.IconId == ModelIconId.Component
+            && property.PropertyType == "Material" && property.ValueType == "string" && property.IconId == ModelIconId.Point
+            && read.Entities[0].Type == "Assembly" && read.Entities[0].Name == "Updated parent"
+            && read.Entities[0].IconId == ModelIconId.Product
+            && read.Entities[1].Type == "Part" && read.Entities[1].Name == "Updated child"
+            && read.Entities[1].IconId == ModelIconId.Component
+            && read.Properties[0].PropertyType == "Material" && read.Properties[0].ValueType == "string"
+            && read.Properties[0].IconId == ModelIconId.Point
+            && read.Properties[0].ParticleColor == "#123456"
             && Math.Abs(read.Entities[0].Position[0] - 10f) < 0.001f && read.Entities[0].ScenePath == ""
             && Math.Abs(read.Entities[1].Position[0] - 40f) < 0.001f
             && read.Properties[0].ParticleEmitterType == "Point"
@@ -162,8 +192,16 @@ public partial class ModelHierarchyContract : Node
         Application.Model.ModelSet.Modify(
             Array.Empty<ModelEntityModificationDto>(),
             new[] { new ModelPropertyModificationDto { Id = propertyId, ParticleTextureId = "" } });
-        Check(!property.IsParticleEnabled && property.ParticleNode == null,
+        Check(!property.IsParticleEnabled && property.ParticleNode == null
+            && property.ParticleColor.HasValue
+            && ModelPropertyMapper.ToDto(property).ParticleColor == "#123456",
             "空テクスチャによるパーティクル無効化が反映されない");
+
+        Application.Model.ModelSet.Modify(
+            Array.Empty<ModelEntityModificationDto>(),
+            new[] { new ModelPropertyModificationDto { Id = propertyId, ParticleColor = "" } });
+        Check(!property.ParticleColor.HasValue,
+            "空文字によるパーティクル色のリセットが反映されない");
     }
 
     private static void CheckAdditions(Guid parentId, Guid childId, Guid propertyId, Guid childPropertyId)

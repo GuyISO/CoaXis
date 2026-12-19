@@ -113,6 +113,8 @@ public partial class SelectionUi : PanelContainer
 		Application.Model.Property.Registry.Changed += OnPropertyRegistryChanged;
 		Application.Model.Property.Visual.VisibilityResolved += OnPropertyVisibilityResolved;
 		Application.Model.Property.State.ValueNotified += OnPropertyValueNotified;
+		Application.Model.Property.State.MetadataNotified += OnModelMetadataNotified;
+		Application.Model.Entity.State.MetadataNotified += OnModelMetadataNotified;
 		Application.Ui.Theme.ThemeChanged += OnThemeChanged;
 	}
 
@@ -133,6 +135,8 @@ public partial class SelectionUi : PanelContainer
 		Application.Model.Property.Registry.Changed -= OnPropertyRegistryChanged;
 		Application.Model.Property.Visual.VisibilityResolved -= OnPropertyVisibilityResolved;
 		Application.Model.Property.State.ValueNotified -= OnPropertyValueNotified;
+		Application.Model.Property.State.MetadataNotified -= OnModelMetadataNotified;
+		Application.Model.Entity.State.MetadataNotified -= OnModelMetadataNotified;
 		Application.Ui.Theme.ThemeChanged -= OnThemeChanged;
 	}
 
@@ -429,6 +433,12 @@ public partial class SelectionUi : PanelContainer
 				ModelPropertyRowBehavior.UpdateText(item, property);
 			}
 		}
+	}
+
+	/// <summary>モデルの表示メタデータ変更後、選択一覧を再構築する。</summary>
+	private void OnModelMetadataNotified(string modelId)
+	{
+		QueueRebuildTree();
 	}
 
 	/// <summary>

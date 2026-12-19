@@ -95,6 +95,21 @@ internal static class ModelPropertyRowBehavior
         item.SetMeta("PropertyValue", Variant.CreateFrom(property.Value ?? string.Empty));
     }
 
+    /// <summary>Propertyの表示メタデータを行へ反映する。</summary>
+    /// <param name="item">更新対象のTreeItem</param>
+    /// <param name="property">行が表すProperty</param>
+    /// <param name="offsetByHierarchy">Propertyの親階層をアイコン位置に反映する場合はtrue</param>
+    public static void UpdateMetadata(TreeItem item, ModelProperty property, bool offsetByHierarchy = false)
+    {
+        if (item == null || property == null)
+        {
+            return;
+        }
+
+        UpdateText(item, property);
+        item.SetIcon(0, offsetByHierarchy ? GetIndentedIcon(property) : GetModelIcon(property.IconId));
+    }
+
     /// <summary>Property行のアイコンとVisibilityボタンを現在のテーマ色で更新する。</summary>
     /// <param name="item">更新対象のTreeItem</param>
     /// <param name="property">行が表すProperty</param>
